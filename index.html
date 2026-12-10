@@ -3,33 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Karakter Rig & Video Stüdyosu</title>
+  <title>Parçalı 3D Kukla & Video Stüdyosu</title>
   <style>
     *{box-sizing:border-box}
     body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0d12;color:#f4f4f5;margin:0;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
-    #stage-wrap{position:relative;width:100%;max-width:380px;aspect-ratio:540/864;max-height:55vh;background:#18181b;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center}
+    #stage-wrap{position:relative;width:100%;max-width:380px;aspect-ratio:540/864;max-height:54vh;background:#18181b;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center}
     #stage-wrap canvas{width:100%!important;height:100%!important;object-fit:contain;display:block}
-    #pinCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:5}
-    .panel{width:100%;max-width:440px;background:#191920;padding:14px;border-radius:16px;display:flex;flex-direction:column;gap:10px}
-    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #editCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:5}
+    .panel{width:100%;max-width:440px;background:#191920;padding:13px;border-radius:16px;display:flex;flex-direction:column;gap:9px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
     .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-    .grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
-    label{font-size:12px;color:#a1a1aa;display:block;margin-bottom:4px}
-    input[type="file"],select{width:100%;padding:10px;border-radius:10px;border:1px solid #2e2e38;background:#24242d;color:#fff;font-size:13px}
-    button{width:100%;padding:11px 6px;border-radius:10px;border:none;font-weight:600;font-size:13px;color:#fff;cursor:pointer;background:#4f46e5}
+    label{font-size:11px;color:#a1a1aa;display:block;margin-bottom:3px}
+    input[type="file"],select{width:100%;padding:8px;border-radius:9px;border:1px solid #2e2e38;background:#24242d;color:#fff;font-size:12px}
+    button{width:100%;padding:10px 6px;border-radius:9px;border:none;font-weight:600;font-size:12px;color:#fff;cursor:pointer;background:#4f46e5}
     button:disabled{background:#33333d;color:#71717a;cursor:not-allowed}
-    .soft-btn{background:#272732;border:1px solid #383846;font-size:12px;padding:9px 4px}
+    .part-card{background:#23232c;border:1px solid #343442;border-radius:10px;padding:7px;text-align:center;font-size:11px;cursor:pointer;position:relative}
+    .part-card.loaded{border-color:#10b981;background:#162923}
+    .part-card input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .soft-btn{background:#272732;border:1px solid #383846;font-size:12px;padding:8px 4px}
     .soft-btn.active{background:#0284c7;border-color:#38bdf8}
     .tab-btn{background:#272732;border:1px solid #383846}.tab-btn.active{background:#4f46e5;border-color:#6366f1}
-    .action-btn{background:#2d2d3a;border:1px solid #3e3e4e;font-size:12px;padding:9px 6px}.action-btn.active{background:#0284c7;border-color:#38bdf8}
-    .slider-row{display:flex;align-items:center;gap:8px;font-size:12px}.slider-row span{width:90px;color:#cbd5e1}.slider-row input{flex:1;accent-color:#6366f1}
-    #status{font-size:12px;color:#38bdf8;text-align:center;padding:8px;background:#111116;border-radius:8px;word-break:break-word}
+    .action-btn{background:#2d2d3a;border:1px solid #3e3e4e;font-size:12px;padding:9px 5px}.action-btn.active{background:#0284c7;border-color:#38bdf8}
+    .slider-row{display:flex;align-items:center;gap:8px;font-size:12px}.slider-row span{width:85px;color:#cbd5e1}.slider-row input{flex:1;accent-color:#6366f1}
+    #status{font-size:12px;color:#38bdf8;text-align:center;padding:7px;background:#111116;border-radius:8px;word-break:break-word}
     .hidden{display:none!important}
   </style>
 </head>
 <body>
   <div id="stage-wrap">
-    <canvas id="pinCanvas" width="540" height="864" class="hidden"></canvas>
+    <canvas id="editCanvas" width="540" height="864"></canvas>
   </div>
 
   <div class="panel">
@@ -42,30 +44,52 @@
       setTimeout(function(){ if(!window.__APP_OK) window.__ERR('Ana kod çalışmadı! Lütfen sayfayı yenileyin.'); }, 3000);
     </script>
 
-    <div class="grid-2">
-      <div><label>1. Tam Boy 3D Karakter</label><input type="file" id="imgInput" accept="image/*" /></div>
-      <div><label>2. Ses (İsteğe Bağlı)</label><input type="file" id="audioInput" accept="audio/*" /></div>
+    <!-- 6 PARÇA YÜKLEME -->
+    <div id="uploadGrid" class="grid-3">
+      <div class="part-card" id="card-head"><div>Kafa PNG</div><small>Seç</small><input type="file" data-part="head" accept="image/*" /></div>
+      <div class="part-card" id="card-torso"><div>Gövde PNG</div><small>Seç</small><input type="file" data-part="torso" accept="image/*" /></div>
+      <div class="part-card" id="card-lArm"><div>Sol Kol PNG</div><small>Seç</small><input type="file" data-part="lArm" accept="image/*" /></div>
+      <div class="part-card" id="card-rArm"><div>Sağ Kol PNG</div><small>Seç</small><input type="file" data-part="rArm" accept="image/*" /></div>
+      <div class="part-card" id="card-lLeg"><div>Sol Bacak</div><small>Seç</small><input type="file" data-part="lLeg" accept="image/*" /></div>
+      <div class="part-card" id="card-rLeg"><div>Sağ Bacak</div><small>Seç</small><input type="file" data-part="rLeg" accept="image/*" /></div>
     </div>
 
-    <!-- NOKTA DÜZENLEME PANELİ -->
-    <div id="pinPanel" class="hidden" style="display:flex;flex-direction:column;gap:8px;background:#14141a;padding:10px;border-radius:12px;">
+    <!-- MONTAJ & EKLEM PANELİ -->
+    <div id="assemblePanel" style="display:flex;flex-direction:column;gap:8px;background:#14141a;padding:10px;border-radius:12px;">
       <div class="grid-3">
-        <button class="soft-btn active" data-filter="all">Tümü (1-17)</button>
-        <button class="soft-btn" data-filter="face">Yüz (1-5)</button>
-        <button class="soft-btn" data-filter="body">Vücut (6-17)</button>
+        <button class="soft-btn active" data-tool="move">Parça Taşı</button>
+        <button class="soft-btn" data-tool="pivot">Eklem Vidası</button>
+        <button class="soft-btn" data-tool="face">Yüz (1-5)</button>
       </div>
-      <div class="grid-4">
-        <button id="undoBtn" class="soft-btn">Geri Al</button>
-        <button id="aiGuessBtn" class="soft-btn">AI Tahmin</button>
-        <button id="roughGuessBtn" class="soft-btn">Kaba Tahmin</button>
-        <button id="resetPinsBtn" class="soft-btn">Sıfırla</button>
+
+      <div id="partControls" style="display:flex;flex-direction:column;gap:6px;">
+        <div class="grid-3" id="partPills">
+          <button class="soft-btn active" data-sel="head">Kafa</button>
+          <button class="soft-btn" data-sel="torso">Gövde</button>
+          <button class="soft-btn" data-sel="lArm">Sol Kol</button>
+          <button class="soft-btn" data-sel="rArm">Sağ Kol</button>
+          <button class="soft-btn" data-sel="lLeg">Sol Bacak</button>
+          <button class="soft-btn" data-sel="rLeg">Sağ Bacak</button>
+        </div>
+        <div class="slider-row"><span>Boyut</span><input type="range" id="partScale" min="0.2" max="2.5" step="0.02" value="1"></div>
+        <div class="slider-row"><span>Açı</span><input type="range" id="partRot" min="-3.14" max="3.14" step="0.03" value="0"></div>
+        <div class="grid-2">
+          <button id="toggleLayerBtn" class="soft-btn">Katman: Arkada/Önde</button>
+          <button id="autoAlignBtn" class="soft-btn">Otomatik Oturt</button>
+        </div>
       </div>
-      <button id="animateBtn" style="background:#c2410c;font-size:15px;padding:13px">Canlandır ▶</button>
+
+      <button id="animateBtn" style="background:#c2410c;font-size:15px;padding:12px" disabled>Canlandır ▶</button>
     </div>
 
-    <!-- ANİMASYON VE VİDEO PANELİ -->
-    <div id="animPanel" class="hidden" style="display:flex;flex-direction:column;gap:9px;">
-      <button id="editPinsBtn" class="soft-btn" style="background:#312e81;border-color:#4f46e5;padding:10px">✎ Noktaları Düzenle (Yüz & Vücut)</button>
+    <!-- ANİMASYON & VİDEO PANELİ -->
+    <div id="animPanel" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <button id="backEditBtn" class="soft-btn" style="background:#312e81;border-color:#4f46e5">✎ Parçaları & Eklemleri Düzenle</button>
+
+      <div class="grid-2">
+        <div><label>Ses (MP3 / WAV)</label><input type="file" id="audioInput" accept="audio/*" /></div>
+        <div><label>Özel Fon Görseli</label><input type="file" id="bgFileInput" accept="image/*" /></div>
+      </div>
 
       <div class="grid-2">
         <div><label>Yüz İfadesi</label>
@@ -76,18 +100,20 @@
         </div>
         <div><label>Arka Plan</label>
           <select id="bgSelect">
-            <option value="studio">Koyu Stüdyo</option><option value="original">Sabit Orijinal Fon</option>
-            <option value="green">Yeşil Ekran</option><option value="raw">Ham (Kesmesiz)</option>
+            <option value="studio">Koyu Stüdyo</option><option value="light">Açık Stüdyo</option>
+            <option value="green">Yeşil Ekran</option><option value="custom">Özel Fon</option>
           </select>
         </div>
       </div>
+
+      <div class="slider-row"><span>Dudak Gücü</span><input type="range" id="lipPower" min="0.5" max="2.5" step="0.1" value="1.5"></div>
 
       <div class="grid-2">
         <button id="modeAutoBtn" class="tab-btn active">Otomatik Hareket</button>
         <button id="modeManualBtn" class="tab-btn">Manuel Kontrol</button>
       </div>
 
-      <div id="manualPanel" class="hidden" style="display:flex;flex-direction:column;gap:7px;background:#14141a;padding:10px;border-radius:12px;">
+      <div id="manualPanel" class="hidden" style="display:flex;flex-direction:column;gap:6px;background:#14141a;padding:10px;border-radius:12px;">
         <div class="grid-3">
           <button class="action-btn" data-act="wave">El Salla</button>
           <button class="action-btn" data-act="dance">Dans Et</button>
@@ -98,16 +124,16 @@
         </div>
         <div class="slider-row"><span>Gövde</span><input type="range" id="slSpine" min="-0.4" max="0.4" step="0.02" value="0"></div>
         <div class="slider-row"><span>Kafa</span><input type="range" id="slHead" min="-0.45" max="0.45" step="0.02" value="0"></div>
-        <div class="slider-row"><span>Sol Kol</span><input type="range" id="slLArm" min="-0.8" max="2.4" step="0.05" value="0"></div>
-        <div class="slider-row"><span>Sağ Kol</span><input type="range" id="slRArm" min="-0.8" max="2.4" step="0.05" value="0"></div>
-        <div class="slider-row"><span>Dirsek</span><input type="range" id="slElbow" min="-1.4" max="1.4" step="0.05" value="0"></div>
+        <div class="slider-row"><span>Sol Kol</span><input type="range" id="slLArm" min="-0.8" max="2.5" step="0.05" value="0"></div>
+        <div class="slider-row"><span>Sağ Kol</span><input type="range" id="slRArm" min="-0.8" max="2.5" step="0.05" value="0"></div>
+        <div class="slider-row"><span>Dirsek</span><input type="range" id="slElbow" min="-1.2" max="1.2" step="0.05" value="0"></div>
         <div class="slider-row"><span>Çökme</span><input type="range" id="slSquat" min="0" max="1" step="0.02" value="0"></div>
       </div>
 
       <div class="grid-3">
         <button id="playBtn" disabled>Ses Çal</button>
-        <button id="recBtn" disabled style="background:#dc2626">Canlı Kayıt</button>
-        <button id="exportBtn" disabled style="background:#059669">MP4 İndir</button>
+        <button id="recBtn" style="background:#dc2626">Canlı Kayıt</button>
+        <button id="exportBtn" style="background:#059669">MP4 İndir</button>
       </div>
     </div>
   </div>
@@ -115,35 +141,10 @@
   <script type="module">
     window.__APP_OK = true;
     const $ = id => document.getElementById(id);
-    const statusEl = $('status'), stageWrap = $('stage-wrap'), pinCanvas = $('pinCanvas'), pCtx = pinCanvas.getContext('2d');
+    const statusEl = $('status'), stageWrap = $('stage-wrap'), editCanvas = $('editCanvas'), eCtx = editCanvas.getContext('2d');
 
-    let faceLM = null, poseLM = null, modelsReady = false, pendingFile = null, rig = null;
-    let currentChar = null; // { width, height, layers, ctx, aiPts, roughPts, pts }
-    let pinFilter = 'all', undoStack = [], dragIdx = -1, editingPins = false;
-
-    const PIN_META = [
-      { n:1,  name:'Sol Göz',   col:'#38bdf8', grp:'face' },
-      { n:2,  name:'Sağ Göz',   col:'#38bdf8', grp:'face' },
-      { n:3,  name:'Ağız Sol',  col:'#f472b6', grp:'face' },
-      { n:4,  name:'Ağız Sağ',  col:'#f472b6', grp:'face' },
-      { n:5,  name:'Çene',      col:'#facc15', grp:'face' },
-      { n:6,  name:'Boyun',     col:'#4ade80', grp:'body' },
-      { n:7,  name:'Sol Omuz',  col:'#fb923c', grp:'body' },
-      { n:8,  name:'Sağ Omuz',  col:'#fb923c', grp:'body' },
-      { n:9,  name:'Sol Dirsek',col:'#fb923c', grp:'body' },
-      { n:10, name:'Sağ Dirsek',col:'#fb923c', grp:'body' },
-      { n:11, name:'Sol El',    col:'#f97316', grp:'body' },
-      { n:12, name:'Sağ El',    col:'#f97316', grp:'body' },
-      { n:13, name:'Bel/Kalça', col:'#c084fc', grp:'body' },
-      { n:14, name:'Sol Diz',   col:'#a855f7', grp:'body' },
-      { n:15, name:'Sağ Diz',   col:'#a855f7', grp:'body' },
-      { n:16, name:'Sol Ayak',  col:'#9333ea', grp:'body' },
-      { n:17, name:'Sağ Ayak',  col:'#9333ea', grp:'body' }
-    ];
-    // İskelet bağlantı çizgileri (0-tabanlı indeksler)
-    const SKELETON_LINKS = [
-      [0,1],[2,3],[5,12],[6,7],[6,8],[8,10],[7,9],[9,11],[12,13],[13,15],[12,14],[14,16]
-    ];
+    let faceLM = null, modelsReady = false, rig = null;
+    let editMode = true, toolMode = 'move', selPart = 'head', dragState = null;
 
     function loadScript(urls) {
       return new Promise((res, rej) => {
@@ -176,7 +177,7 @@
         this.ana.getByteFrequencyData(this.fd);
         let l = 0, h = 0; for (let i = 1; i < 12; i++) l += this.fd[i]; for (let i = 12; i < 35; i++) h += this.fd[i];
         const open = Math.min(1, (l / (11 * 255)) * 2.4);
-        return { open: open < 0.08 ? 0 : open, wide: Math.min(1, (h / (23 * 255)) * 2.8) };
+        return { open: open < 0.07 ? 0 : open, wide: Math.min(1, (h / (23 * 255)) * 2.8) };
       }
       mouthAt(t) {
         if (!this.buf) return { open: 0, wide: 0 };
@@ -185,29 +186,19 @@
         let sq = 0, zc = 0;
         for (let i = s + 1; i < e; i++) { sq += d[i] * d[i]; if ((d[i] >= 0 && d[i - 1] < 0) || (d[i] < 0 && d[i - 1] >= 0)) zc++; }
         const open = Math.min(1, Math.sqrt(sq / Math.max(1, e - s)) * 4.5);
-        return { open: open < 0.06 ? 0 : open, wide: Math.min(1, (zc / Math.max(1, e - s)) * 6) };
+        return { open: open < 0.05 ? 0 : open, wide: Math.min(1, (zc / Math.max(1, e - s)) * 6) };
       }
     }
     const audioSync = new AudioLipSync();
 
-    const distSeg = (px, py, ax, ay, bx, by) => {
-      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
-      if (l2 < 1e-4) return Math.hypot(px - ax, py - ay);
-      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
-      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-    };
-    const mulM = (a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
-    const boneM = (px, py, ang, dx = 0, dy = 0) => { const c = Math.cos(ang), s = Math.sin(ang); return [c, s, -s, c, px+dx-(px*c-py*s), py+dy-(px*s+py*c)]; };
-    const clonePts = pts => pts.map(p => ({ x: p.x, y: p.y }));
-
-    async function resizeImg(file) {
+    async function loadTransparentCanvas(file, maxDim = 640) {
       const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
-      const sc = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+      const sc = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c;
     }
 
-    // Koyu saç/kaş piksellerini hariç tutarak ten rengi örnekler
     function sampleSkin(ctx, x, y, r = 10) {
       const ix = Math.max(r, Math.min(ctx.canvas.width - r - 1, Math.round(x)));
       const iy = Math.max(r, Math.min(ctx.canvas.height - r - 1, Math.round(y)));
@@ -217,473 +208,571 @@
         const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         if (d[i + 3] > 200 && lum > 75) { rr += d[i]; gg += d[i + 1]; bb += d[i + 2]; cnt++; }
       }
-      if (!cnt) return 0xd8a88c;
-      return ((Math.round(rr / cnt) << 16) | (Math.round(gg / cnt) << 8) | Math.round(bb / cnt));
+      return cnt ? ((Math.round(rr / cnt) << 16) | (Math.round(gg / cnt) << 8) | Math.round(bb / cnt)) : 0xd8a88c;
     }
 
-    function buildLayers(src, maskObj) {
-      const w = src.width, h = src.height, px = src.getContext('2d').getImageData(0, 0, w, h).data;
-      let tr = 0; for (let i = 3; i < px.length; i += 64) if (px[i] < 200) tr++;
-      const fg = document.createElement('canvas'); fg.width = w; fg.height = h; const fCtx = fg.getContext('2d');
-      const bg = document.createElement('canvas'); bg.width = w; bg.height = h; const bCtx = bg.getContext('2d');
-      if (tr > (px.length / 64) * 0.1 || !maskObj) {
-        fCtx.drawImage(src, 0, 0); bCtx.fillStyle = '#181822'; bCtx.fillRect(0, 0, w, h);
-        return { fg, bg, raw: src };
-      }
-      const mArr = maskObj.getAsFloat32Array(), mw = maskObj.width, mh = maskObj.height;
-      const fD = fCtx.createImageData(w, h), bD = bCtx.createImageData(w, h);
-      for (let y = 0; y < h; y++) {
-        const my = Math.min(mh - 1, Math.floor((y / h) * mh));
-        for (let x = 0; x < w; x++) {
-          const m = mArr[my * mw + Math.min(mw - 1, Math.floor((x / w) * mw))], idx = (y * w + x) * 4;
-          const alpha = Math.max(0, Math.min(1, (m - 0.56) / 0.16));
-          fD.data[idx] = px[idx]; fD.data[idx+1] = px[idx+1]; fD.data[idx+2] = px[idx+2]; fD.data[idx+3] = Math.round(alpha * 255);
-          bD.data[idx] = px[idx]; bD.data[idx+1] = px[idx+1]; bD.data[idx+2] = px[idx+2]; bD.data[idx+3] = m < 0.28 ? 255 : 0;
-        }
-      }
-      fCtx.putImageData(fD, 0, 0);
-      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; tmp.getContext('2d').putImageData(bD, 0, 0);
-      const tiny = document.createElement('canvas'); tiny.width = 24; tiny.height = 36;
-      const tCtx = tiny.getContext('2d'); tCtx.fillStyle = '#22222c'; tCtx.fillRect(0, 0, 24, 36); tCtx.drawImage(tmp, 0, 0, 24, 36);
-      bCtx.drawImage(tiny, 0, 0, w, h); bCtx.drawImage(tmp, 0, 0);
-      return { fg, bg, raw: src };
-    }
+    function detectHeadPoints(headCanvas) {
+      const w = headCanvas.width, h = headCanvas.height;
+      // Nötr gri arka plan üzerinde algılama (şeffaf kenarlarda çok daha keskin)
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+      const tCtx = tmp.getContext('2d');
+      tCtx.fillStyle = '#c8c8c8'; tCtx.fillRect(0, 0, w, h);
+      tCtx.drawImage(headCanvas, 0, 0);
 
-    function getRoughTemplate(w, h) {
+      const fr = faceLM ? faceLM.detect(tmp) : null;
+      const f = fr?.faceLandmarks?.[0];
+      if (!f) {
+        return [
+          { x: w * 0.34, y: h * 0.48 }, // 1 Sol Göz
+          { x: w * 0.66, y: h * 0.48 }, // 2 Sağ Göz
+          { x: w * 0.38, y: h * 0.70 }, // 3 Ağız Sol
+          { x: w * 0.62, y: h * 0.70 }, // 4 Ağız Sağ
+          { x: w * 0.50, y: h * 0.88 }  // 5 Çene
+        ];
+      }
+      const pt = i => ({ x: f[i].x * w, y: f[i].y * h });
+      const leL = pt(33), leR = pt(133), leU = pt(159), leLo = pt(145);
+      const reL = pt(362), reR = pt(263), reU = pt(386), reLo = pt(374);
       return [
-        { x: w * 0.42, y: h * 0.22 }, // 1 Sol Göz
-        { x: w * 0.58, y: h * 0.22 }, // 2 Sağ Göz
-        { x: w * 0.44, y: h * 0.31 }, // 3 Ağız Sol
-        { x: w * 0.56, y: h * 0.31 }, // 4 Ağız Sağ
-        { x: w * 0.50, y: h * 0.37 }, // 5 Çene
-        { x: w * 0.50, y: h * 0.43 }, // 6 Boyun
-        { x: w * 0.36, y: h * 0.47 }, // 7 Sol Omuz (ekran solu)
-        { x: w * 0.64, y: h * 0.47 }, // 8 Sağ Omuz (ekran sağı)
-        { x: w * 0.30, y: h * 0.59 }, // 9 Sol Dirsek
-        { x: w * 0.70, y: h * 0.59 }, // 10 Sağ Dirsek
-        { x: w * 0.28, y: h * 0.71 }, // 11 Sol El
-        { x: w * 0.72, y: h * 0.71 }, // 12 Sağ El
-        { x: w * 0.50, y: h * 0.66 }, // 13 Bel/Kalça
-        { x: w * 0.43, y: h * 0.79 }, // 14 Sol Diz
-        { x: w * 0.57, y: h * 0.79 }, // 15 Sağ Diz
-        { x: w * 0.43, y: h * 0.92 }, // 16 Sol Ayak
-        { x: w * 0.57, y: h * 0.92 }  // 17 Sağ Ayak
+        { x: (leL.x + leR.x) / 2, y: (leU.y + leLo.y) / 2 },
+        { x: (reL.x + reR.x) / 2, y: (reU.y + reLo.y) / 2 },
+        pt(61), pt(291), pt(152)
       ];
     }
 
-    function detectInitialPoints(c) {
-      const w = c.width, h = c.height, pt = p => ({ x: p.x * w, y: p.y * h });
-      const fr = faceLM.detect(c), pr = poseLM.detect(c);
-      const f = fr.faceLandmarks?.[0], p = pr.landmarks?.[0], mask = pr.segmentationMasks?.[0];
-      const layers = buildLayers(c, mask);
-      if (mask) mask.close();
+    // ---------------- PARÇALI KUKLA RİG MOTORU ----------------
+    const PART_DEFAULTS = {
+      head:  { x: 270, y: 400, px: 0.50, py: 0.90, z: 8, targetH: 255 },
+      torso: { x: 270, y: 510, px: 0.50, py: 0.55, z: 4, targetH: 235 },
+      lArm:  { x: 185, y: 430, px: 0.70, py: 0.16, z: 2, targetH: 205 },
+      rArm:  { x: 355, y: 430, px: 0.30, py: 0.16, z: 2, targetH: 205 },
+      lLeg:  { x: 225, y: 595, px: 0.55, py: 0.18, z: 1, targetH: 205 },
+      rLeg:  { x: 315, y: 595, px: 0.45, py: 0.18, z: 1, targetH: 205 }
+    };
 
-      const roughPts = getRoughTemplate(w, h);
-      if (!f && !p) return { width: w, height: h, layers, ctx: c.getContext('2d'), aiPts: clonePts(roughPts), roughPts };
-
-      // PoseLandmark: 12=Ekran Solu Omuz, 11=Ekran Sağı Omuz
-      const nose = p ? pt(p[0]) : pt(f[1]);
-      const lS = p ? pt(p[12]) : { x: nose.x - w * 0.14, y: nose.y + h * 0.15 };
-      const rS = p ? pt(p[11]) : { x: nose.x + w * 0.14, y: nose.y + h * 0.15 };
-      const sMid = { x: (lS.x + rS.x) / 2, y: (lS.y + rS.y) / 2 };
-      const sw = Math.max(w * 0.12, Math.hypot(rS.x - lS.x, rS.y - lS.y));
-
-      const lE = p ? pt(p[14]) : { x: lS.x - sw * 0.3, y: lS.y + sw * 0.9 };
-      const rE = p ? pt(p[13]) : { x: rS.x + sw * 0.3, y: rS.y + sw * 0.9 };
-      const lW = p ? pt(p[16]) : { x: lE.x - sw * 0.1, y: lE.y + sw * 0.9 };
-      const rW = p ? pt(p[15]) : { x: rE.x + sw * 0.1, y: rE.y + sw * 0.9 };
-      const lH = p ? pt(p[24]) : { x: sMid.x - sw * 0.3, y: sMid.y + sw * 1.8 };
-      const rH = p ? pt(p[23]) : { x: sMid.x + sw * 0.3, y: sMid.y + sw * 1.8 };
-      const hMid = { x: (lH.x + rH.x) / 2, y: (lH.y + rH.y) / 2 };
-      const lK = p ? pt(p[26]) : { x: lH.x, y: lH.y + sw * 1.3 };
-      const rK = p ? pt(p[25]) : { x: rH.x, y: rH.y + sw * 1.3 };
-      const lA = p ? pt(p[28]) : { x: lK.x, y: Math.min(h * 0.94, lK.y + sw * 1.3) };
-      const rA = p ? pt(p[27]) : { x: rK.x, y: Math.min(h * 0.94, rK.y + sw * 1.3) };
-
-      let e1, e2, m3, m4, c5;
-      if (f) {
-        const leL = pt(f[33]), leR = pt(f[133]), leU = pt(f[159]), leLo = pt(f[145]);
-        const reL = pt(f[362]), reR = pt(f[263]), reU = pt(f[386]), reLo = pt(f[374]);
-        e1 = { x: (leL.x + leR.x) / 2, y: (leU.y + leLo.y) / 2 };
-        e2 = { x: (reL.x + reR.x) / 2, y: (reU.y + reLo.y) / 2 };
-        m3 = pt(f[61]); m4 = pt(f[291]); c5 = pt(f[152]);
-      } else {
-        const fw = sw * 0.72;
-        e1 = { x: nose.x - fw * 0.2, y: nose.y - fw * 0.1 };
-        e2 = { x: nose.x + fw * 0.2, y: nose.y - fw * 0.1 };
-        m3 = { x: nose.x - fw * 0.16, y: nose.y + fw * 0.2 };
-        m4 = { x: nose.x + fw * 0.16, y: nose.y + fw * 0.2 };
-        c5 = { x: nose.x, y: nose.y + fw * 0.42 };
-      }
-
-      const aiPts = [e1, e2, m3, m4, c5, sMid, lS, rS, lE, rE, lW, rW, hMid, lK, rK, lA, rA];
-      return { width: w, height: h, layers, ctx: c.getContext('2d'), aiPts, roughPts };
-    }
-
-    // 17 Noktadan Tam Boy İskelet & Yüz Verisi Oluştur
-    function buildRigDataFromPoints(charObj) {
-      const pts = charObj.pts, ctx = charObj.ctx;
-      const [e1, e2, m3, m4, c5, neck, lS, rS, lE, rE, lW, rW, hMid, lK, rK, lA, rA] = pts;
-
-      const eyeDist = Math.max(16, Math.hypot(e2.x - e1.x, e2.y - e1.y));
-      const fw = eyeDist * 2.25;
-      const eyeW = eyeDist * 0.46, eyeH = eyeDist * 0.34;
-      const eyeAng = Math.atan2(e2.y - e1.y, e2.x - e1.x);
-
-      // Ten rengini göz altı yanağından / şakaktan örnekle (kaşa denk gelmez)
-      const skinL = sampleSkin(ctx, e1.x - eyeW * 0.25, e1.y + eyeH * 0.85);
-      const skinR = sampleSkin(ctx, e2.x + eyeW * 0.25, e2.y + eyeH * 0.85);
-
-      const mMid = { x: (m3.x + m4.x) / 2, y: (m3.y + m4.y) / 2 };
-      const sw = Math.max(30, Math.hypot(rS.x - lS.x, rS.y - lS.y));
-
-      return {
-        width: charObj.width, height: charObj.height, sw, layers: charObj.layers,
-        face: {
-          fw,
-          le: { cx: e1.x, cy: e1.y, w: eyeW, h: eyeH, ang: eyeAng, skin: skinL },
-          re: { cx: e2.x, cy: e2.y, w: eyeW, h: eyeH, ang: eyeAng, skin: skinR },
-          lb: { x: e1.x, y: e1.y - eyeH * 0.7 }, rb: { x: e2.x, y: e2.y - eyeH * 0.7 },
-          ul: { x: mMid.x, y: mMid.y - fw * 0.02 }, ll: { x: mMid.x, y: mMid.y + fw * 0.03 },
-          ml: m3, mr: m4, ch: c5
-        },
-        pose: {
-          headTop: { x: (e1.x + e2.x) / 2, y: Math.min(e1.y, e2.y) - fw * 0.45 },
-          lS, rS, sMid: neck, lE, rE, lW, rW,
-          lH: { x: hMid.x - sw * 0.28, y: hMid.y }, rH: { x: hMid.x + sw * 0.28, y: hMid.y },
-          hMid, lK, rK, lA, rA
-        }
-      };
-    }
-
-    class FullBodyRig {
+    class CutoutPuppetRig {
       constructor() {
         this.w = 540; this.h = 864;
         this.app = new PIXI.Application();
-        this.box = new PIXI.Container();
         this.bgSolid = new PIXI.Graphics();
-        this.mouthGfx = new PIXI.Graphics();
-        this.lLid = new PIXI.Graphics();
-        this.rLid = new PIXI.Graphics();
-        this.bgSprite = null; this.plane = null; this.base = null; this.weights = null; this.bones = []; this.data = null;
-        this.expression = $('expressionSelect').value; this.bgMode = $('bgSelect').value;
-        this.mode = 'auto'; this.action = 'none';
+        this.bgSprite = null;
+        this.puppetBox = new PIXI.Container();
+        this.puppetBox.sortableChildren = true;
+
+        this.parts = {}; // key -> { canvas, ctx, w, h, x, y, px, py, scale, rot, z, container, plane, base, extra... }
+        this.facePts = null;
+        this.expression = 'neutral';
+        this.bgMode = 'studio';
+        this.mode = 'auto';
+        this.action = 'none';
+        this.lipPower = 1.5;
         this.mp = { spine: 0, head: 0, lArm: 0, rArm: 0, elbow: 0, squat: 0 };
+
         this.sOpen = 0; this.sWide = 0; this.talkEnergy = 0;
-        this.cp = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lTh: 0, lSh: 0, rTh: 0, rSh: 0 };
+        this.cp = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lLeg: 0, lKnee: 0, rLeg: 0, rKnee: 0 };
       }
+
       async init(mount) {
         await this.app.init({ width: this.w, height: this.h, background: '#121218', preserveDrawingBuffer: true, antialias: true });
-        mount.insertBefore(this.app.canvas, pinCanvas);
-        this.app.stage.addChild(this.bgSolid, this.box);
+        mount.insertBefore(this.app.canvas, editCanvas);
+        this.app.stage.addChild(this.bgSolid, this.puppetBox);
         this.applyBg();
       }
-      setup(d) {
-        this.data = d; const p = d.pose;
-        this.bones = [
-          { par: -1, piv: p.hMid, a: p.lH, b: p.rH }, { par: 0, piv: p.hMid, a: p.hMid, b: p.sMid },
-          { par: 1, piv: p.sMid, a: p.sMid, b: p.headTop },
-          { par: 1, piv: p.lS, a: p.lS, b: p.lE }, { par: 3, piv: p.lE, a: p.lE, b: p.lW },
-          { par: 1, piv: p.rS, a: p.rS, b: p.rE }, { par: 5, piv: p.rE, a: p.rE, b: p.rW },
-          { par: 0, piv: p.lH, a: p.lH, b: p.lK }, { par: 7, piv: p.lK, a: p.lK, b: p.lA },
-          { par: 0, piv: p.rH, a: p.rH, b: p.rK }, { par: 9, piv: p.rK, a: p.rK, b: p.rA }
-        ];
-        this.rebuild();
-      }
-      rebuild() {
-        if (!this.data) return;
-        this.box.removeChildren();
-        const cTex = PIXI.Texture.from(this.bgMode === 'raw' ? this.data.layers.raw : this.data.layers.fg);
-        this.bgSprite = new PIXI.Sprite(PIXI.Texture.from(this.data.layers.bg));
-        this.plane = new PIXI.MeshPlane({ texture: cTex, verticesX: 68, verticesY: 68 });
-        this.base = new Float32Array(this.plane.geometry.getAttribute('aPosition').buffer.data);
-        const vc = this.base.length / 2, bc = this.bones.length;
-        this.weights = new Float32Array(vc * bc);
-        for (let v = 0; v < vc; v++) {
-          let sum = 0, vx = this.base[v * 2], vy = this.base[v * 2 + 1];
-          for (let b = 0; b < bc; b++) {
-            const w = 1 / (Math.pow(distSeg(vx, vy, this.bones[b].a.x, this.bones[b].a.y, this.bones[b].b.x, this.bones[b].b.y), 4.5) + 40);
-            this.weights[v * bc + b] = w; sum += w;
-          }
-          for (let b = 0; b < bc; b++) this.weights[v * bc + b] /= sum;
+
+      setPart(key, canvas) {
+        if (this.parts[key]?.container) this.puppetBox.removeChild(this.parts[key].container);
+
+        const def = PART_DEFAULTS[key];
+        const prev = this.parts[key];
+        const scale = prev ? prev.scale : (def.targetH / canvas.height);
+
+        const container = new PIXI.Container();
+        const tex = PIXI.Texture.from(canvas);
+        const grid = key === 'head' ? 40 : 22;
+        const plane = new PIXI.MeshPlane({ texture: tex, verticesX: grid, verticesY: grid });
+        const base = new Float32Array(plane.geometry.getAttribute('aPosition').buffer.data);
+
+        container.addChild(plane);
+        const part = {
+          key, canvas, ctx: canvas.getContext('2d'), w: canvas.width, h: canvas.height,
+          x: prev ? prev.x : def.x, y: prev ? prev.y : def.y,
+          px: prev ? prev.px : def.px, py: prev ? prev.py : def.py,
+          scale, rot: prev ? prev.rot : 0, z: prev ? prev.z : def.z,
+          container, plane, base
+        };
+
+        if (key === 'head') {
+          part.mouthGfx = new PIXI.Graphics();
+          part.lLid = new PIXI.Graphics();
+          part.rLid = new PIXI.Graphics();
+          container.addChild(part.mouthGfx, part.lLid, part.rLid);
+          this.facePts = detectHeadPoints(canvas);
         }
-        const sc = Math.min(this.w / this.data.width, this.h / this.data.height);
-        this.box.scale.set(sc); this.box.x = (this.w - this.data.width * sc) / 2; this.box.y = (this.h - this.data.height * sc) / 2;
-        this.box.addChild(this.bgSprite, this.plane, this.mouthGfx, this.lLid, this.rLid);
+
+        container.zIndex = part.z;
+        this.parts[key] = part;
+        this.puppetBox.addChild(container);
+
+        // Gövde yüklendiğinde diğer parçalar da varsa otomatik hizala
+        if (key === 'torso' && !prev) this.autoAlignToTorso();
+        else if (this.parts.torso && !prev) this.autoAlignPart(key);
+
+        this.applyRestPose();
+      }
+
+      autoAlignToTorso() {
+        const t = this.parts.torso; if (!t) return;
+        t.x = 270; t.y = 515; t.px = 0.5; t.py = 0.55;
+        ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'].forEach(k => { if (this.parts[k]) this.autoAlignPart(k); });
+        this.applyRestPose();
+      }
+
+      autoAlignPart(key) {
+        const t = this.parts.torso, p = this.parts[key];
+        if (!t || !p) return;
+        const tw = t.w * t.scale, th = t.h * t.scale;
+        const topY = t.y - t.py * th;
+        const botY = t.y + (1 - t.py) * th;
+        if (key === 'head') { p.x = t.x; p.y = topY + th * 0.08; p.px = 0.5; p.py = 0.90; }
+        else if (key === 'lArm') { p.x = t.x - tw * 0.36; p.y = topY + th * 0.14; p.px = 0.72; p.py = 0.15; }
+        else if (key === 'rArm') { p.x = t.x + tw * 0.36; p.y = topY + th * 0.14; p.px = 0.28; p.py = 0.15; }
+        else if (key === 'lLeg') { p.x = t.x - tw * 0.22; p.y = botY - th * 0.12; p.px = 0.55; p.py = 0.16; }
+        else if (key === 'rLeg') { p.x = t.x + tw * 0.22; p.y = botY - th * 0.12; p.px = 0.45; p.py = 0.16; }
+      }
+
+      setCustomBg(canvas) {
+        if (this.bgSprite) this.app.stage.removeChild(this.bgSprite);
+        this.bgSprite = new PIXI.Sprite(PIXI.Texture.from(canvas));
+        const sc = Math.max(this.w / canvas.width, this.h / canvas.height);
+        this.bgSprite.scale.set(sc);
+        this.bgSprite.x = (this.w - canvas.width * sc) / 2;
+        this.bgSprite.y = (this.h - canvas.height * sc) / 2;
+        this.app.stage.addChildAt(this.bgSprite, 1);
+        this.bgMode = 'custom'; $('bgSelect').value = 'custom';
         this.applyBg();
       }
+
       applyBg() {
         this.bgSolid.clear();
-        if (this.bgSprite) this.bgSprite.visible = (this.bgMode === 'original');
+        if (this.bgSprite) this.bgSprite.visible = (this.bgMode === 'custom');
         if (this.bgMode === 'studio') {
-          this.bgSolid.rect(0, 0, this.w, this.h).fill(0x1a1c26);
-          this.bgSolid.ellipse(this.w / 2, this.h * 0.88, this.w * 0.35, 36).fill({ color: 0x090a0f, alpha: 0.65 });
-        } else if (this.bgMode === 'green') this.bgSolid.rect(0, 0, this.w, this.h).fill(0x00b140);
-        else this.bgSolid.rect(0, 0, this.w, this.h).fill(0x111116);
+          this.bgSolid.rect(0, 0, this.w, this.h).fill(0x181a24);
+          this.bgSolid.ellipse(270, 740, 175, 34).fill({ color: 0x07080c, alpha: 0.7 });
+        } else if (this.bgMode === 'light') {
+          this.bgSolid.rect(0, 0, this.w, this.h).fill(0xe4e4e7);
+          this.bgSolid.ellipse(270, 740, 175, 34).fill({ color: 0x71717a, alpha: 0.3 });
+        } else if (this.bgMode === 'green') {
+          this.bgSolid.rect(0, 0, this.w, this.h).fill(0x00b140);
+        } else {
+          this.bgSolid.rect(0, 0, this.w, this.h).fill(0x111116);
+        }
       }
-      resetPose() {
-        if (!this.plane) return;
-        const buf = this.plane.geometry.getAttribute('aPosition').buffer;
-        buf.data.set(this.base); buf.update();
-        this.mouthGfx.clear(); this.lLid.clear(); this.rLid.clear();
+
+      applyRestPose() {
+        for (const p of Object.values(this.parts)) {
+          p.container.pivot.set(p.px * p.w, p.py * p.h);
+          p.container.position.set(p.x, p.y);
+          p.container.scale.set(p.scale);
+          p.container.rotation = p.rot;
+          p.container.zIndex = p.z;
+          const buf = p.plane.geometry.getAttribute('aPosition').buffer;
+          buf.data.set(p.base); buf.update();
+          if (p.mouthGfx) { p.mouthGfx.clear(); p.lLid.clear(); p.rLid.clear(); }
+        }
       }
-      _def(d, cx, cy, r, dx, dy, f = null) {
+
+      // Uzuv içi dirsek/diz bükme
+      _bendLimb(part, bendAngle, bendYRatio = 0.46) {
+        const buf = part.plane.geometry.getAttribute('aPosition').buffer, d = buf.data;
+        d.set(part.base);
+        if (Math.abs(bendAngle) > 0.005) {
+          const cx = part.w * 0.5, cy = part.h * bendYRatio, zone = part.h * 0.14;
+          const c = Math.cos(bendAngle), s = Math.sin(bendAngle);
+          for (let i = 0; i < d.length; i += 2) {
+            const vx = d[i], vy = d[i + 1];
+            if (vy > cy - zone) {
+              const t = Math.min(1, (vy - (cy - zone)) / (zone * 2));
+              const w = t * t * (3 - 2 * t);
+              const rx = vx - cx, ry = vy - cy;
+              const nx = cx + rx * c - ry * s, ny = cy + rx * s + ry * c;
+              d[i] = vx + (nx - vx) * w;
+              d[i + 1] = vy + (ny - vy) * w;
+            }
+          }
+        }
+        buf.update();
+      }
+
+      _deformHead(d, base, cx, cy, r, dx, dy, filter = null) {
         const r2 = r * r;
         for (let i = 0; i < d.length; i += 2) {
-          const vx = this.base[i], vy = this.base[i + 1];
-          if ((f === 'b' && vy < cy) || (f === 'a' && vy > cy)) continue;
+          const vx = base[i], vy = base[i + 1];
+          if ((filter === 'b' && vy < cy) || (filter === 'a' && vy > cy)) continue;
           const d2 = (vx - cx) ** 2 + (vy - cy) ** 2;
           if (d2 < r2) { const t = 1 - Math.sqrt(d2) / r, w = t * t * (3 - 2 * t); d[i] += dx * w; d[i + 1] += dy * w; }
         }
       }
-      _drawLid(gfx, eye, hm, headRot, blink) {
+
+      _drawLid(gfx, cx, cy, ew, eh, ang, skin, blink) {
         gfx.clear();
         if (blink < 0.03) return;
-        gfx.position.set(hm[0] * eye.cx + hm[2] * eye.cy + hm[4], hm[1] * eye.cx + hm[3] * eye.cy + hm[5]);
-        gfx.rotation = eye.ang + headRot;
-        const h = eye.h * blink, topY = -eye.h * 0.52;
-        gfx.roundRect(-eye.w * 0.52, topY, eye.w * 1.04, h + 3, eye.w * 0.25).fill(eye.skin);
-        gfx.moveTo(-eye.w * 0.45, topY + h).quadraticCurveTo(0, topY + h + 4, eye.w * 0.45, topY + h).stroke({ color: 0x231410, width: 2.5, alpha: 0.75 });
+        gfx.position.set(cx, cy); gfx.rotation = ang;
+        const h = eh * blink, topY = -eh * 0.52;
+        gfx.roundRect(-ew * 0.52, topY, ew * 1.04, h + 3, ew * 0.25).fill(skin);
+        gfx.moveTo(-ew * 0.45, topY + h).quadraticCurveTo(0, topY + h + 4, ew * 0.45, topY + h).stroke({ color: 0x231410, width: 2.5, alpha: 0.75 });
       }
-      update(t, tOpen, tWide) {
-        if (!this.plane || !this.data) return;
-        const fc = this.data.face, fw = fc.fw, sw = this.data.sw;
-        const buf = this.plane.geometry.getAttribute('aPosition').buffer, d = buf.data;
-        d.set(this.base);
 
+      update(t, tOpen, tWide) {
+        if (!Object.keys(this.parts).length) return;
         this.sOpen += (tOpen - this.sOpen) * 0.5;
         this.sWide += (tWide - this.sWide) * 0.35;
         this.talkEnergy = Math.max(this.sOpen, this.talkEnergy * 0.94);
 
-        const tg = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lTh: 0, lSh: 0, rTh: 0, rSh: 0 };
-        const br = Math.sin(t * 2.2), tk = this.talkEnergy;
+        const tg = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lLeg: 0, lKnee: 0, rLeg: 0, rKnee: 0 };
+        const br = Math.sin(t * 2.3), tk = this.talkEnergy;
 
-        // Not: lArm (+) kolu dışa-yukarı kaldırır, rArm (-) kolu dışa-yukarı kaldırır!
         if (this.mode === 'auto') {
-          tg.hipY = Math.abs(br) * sw * 0.05 + tk * Math.abs(Math.sin(t * 3.5)) * sw * 0.06;
-          tg.hipX = Math.sin(t * 1.3) * sw * 0.06;
-          tg.spine = Math.sin(t * 1.3) * 0.07 + tk * Math.sin(t * 2.7) * 0.08;
-          tg.head = Math.sin(t * 1.0) * 0.08 + tk * Math.cos(t * 4.1) * 0.09;
-          tg.lArm = 0.08 + br * 0.04 + tk * (0.35 + Math.sin(t * 2.9) * 0.25);
-          tg.lFore = 0.15 + tk * (0.50 + Math.cos(t * 3.3) * 0.25);
-          tg.rArm = -0.08 - br * 0.04 - tk * (0.35 + Math.cos(t * 2.6) * 0.25);
-          tg.rFore = -0.15 - tk * (0.50 + Math.sin(t * 3.1) * 0.25);
-          if (this.expression === 'sad') { tg.spine += 0.08; tg.head += 0.14; tg.hipY += sw * 0.05; }
+          tg.hipY = Math.abs(br) * 5 + tk * Math.abs(Math.sin(t * 3.5)) * 7;
+          tg.hipX = Math.sin(t * 1.3) * 6;
+          tg.spine = Math.sin(t * 1.3) * 0.06 + tk * Math.sin(t * 2.8) * 0.08;
+          tg.head = Math.sin(t * 1.0) * 0.08 + tk * Math.cos(t * 4.2) * 0.10;
+          tg.lArm = 0.08 + br * 0.05 + tk * (0.42 + Math.sin(t * 3.0) * 0.28);
+          tg.lFore = 0.15 + tk * (0.40 + Math.cos(t * 3.4) * 0.25);
+          tg.rArm = -0.08 - br * 0.05 - tk * (0.42 + Math.cos(t * 2.7) * 0.28);
+          tg.rFore = -0.15 - tk * (0.40 + Math.sin(t * 3.2) * 0.25);
+          if (this.expression === 'sad') { tg.spine += 0.08; tg.head += 0.14; tg.hipY += 6; }
         } else {
           const m = this.mp; tg.spine = m.spine; tg.head = m.head; tg.lArm = m.lArm; tg.rArm = -m.rArm; tg.lFore = m.elbow; tg.rFore = -m.elbow;
-          if (m.squat > 0) { tg.hipY += m.squat * sw * 0.42; tg.lTh = m.squat * 0.45; tg.lSh = -m.squat * 0.90; tg.rTh = -m.squat * 0.45; tg.rSh = m.squat * 0.90; }
-          if (this.action === 'wave') { tg.rArm = -2.05; tg.rFore = 0.35 + Math.sin(t * 8.5) * 0.5; tg.spine = -0.08; tg.head = -0.08 + Math.sin(t * 4) * 0.05; }
+          if (m.squat > 0) { tg.hipY += m.squat * 42; tg.lLeg = m.squat * 0.35; tg.lKnee = -m.squat * 0.65; tg.rLeg = -m.squat * 0.35; tg.rKnee = m.squat * 0.65; }
+          if (this.action === 'wave') { tg.rArm = -2.1; tg.rFore = 0.35 + Math.sin(t * 8.5) * 0.45; tg.spine = -0.07; tg.head = -0.08 + Math.sin(t * 4) * 0.05; }
           else if (this.action === 'dance') {
             const bt = Math.sin(t * 6), bn = Math.abs(bt);
-            tg.hipY += bn * sw * 0.26; tg.hipX += bt * sw * 0.18; tg.spine += bt * 0.14; tg.head -= bt * 0.14;
-            tg.lArm = 0.65 + bt * 0.55; tg.lFore = 0.7 + bn * 0.45; tg.rArm = -0.65 + bt * 0.55; tg.rFore = -0.7 - bn * 0.45;
-            tg.lTh = bn * 0.28; tg.lSh = -bn * 0.56; tg.rTh = -bn * 0.28; tg.rSh = bn * 0.56;
+            tg.hipY += bn * 26; tg.hipX += bt * 18; tg.spine += bt * 0.14; tg.head -= bt * 0.14;
+            tg.lArm = 0.7 + bt * 0.55; tg.lFore = 0.5 + bn * 0.4; tg.rArm = -0.7 + bt * 0.55; tg.rFore = -0.5 - bn * 0.4;
+            tg.lLeg = bn * 0.24; tg.lKnee = -bn * 0.45; tg.rLeg = -bn * 0.24; tg.rKnee = bn * 0.45;
           } else if (this.action === 'jump') {
-            const j = Math.max(0, Math.sin(t * 5)); tg.hipY -= j * sw * 0.55; tg.lArm = 1.7 * j + 0.3; tg.rArm = -1.7 * j - 0.3; tg.lFore = 0.3; tg.rFore = -0.3;
-          } else if (this.action === 'bow') { tg.spine += 0.28; tg.head += 0.25; tg.lArm -= 0.15; tg.rArm += 0.15; }
-          else if (this.action === 'cheer') { tg.lArm = 1.85; tg.lFore = 0.25; tg.rArm = -1.85; tg.rFore = -0.25; tg.head = -0.10; }
+            const j = Math.max(0, Math.sin(t * 5.2)); tg.hipY -= j * 65; tg.lArm = 1.8 * j + 0.25; tg.rArm = -1.8 * j - 0.25;
+            tg.lLeg = j * 0.18; tg.rLeg = -j * 0.18;
+          } else if (this.action === 'bow') { tg.spine += 0.28; tg.head += 0.24; tg.lArm -= 0.12; tg.rArm += 0.12; }
+          else if (this.action === 'cheer') { tg.lArm = 1.95; tg.lFore = 0.25; tg.rArm = -1.95; tg.rFore = -0.25; tg.head = -0.08; }
         }
+
         for (const k of Object.keys(this.cp)) this.cp[k] += (tg[k] - this.cp[k]) * 0.22;
         const cp = this.cp;
 
-        let cl = 0, bl = 0;
-        if (this.expression === 'happy') { cl = -fw * 0.04; bl = -fw * 0.025; }
-        else if (this.expression === 'surprised') { bl = -fw * 0.06; cl = fw * 0.015; }
-        else if (this.expression === 'sad') { bl = fw * 0.025; cl = fw * 0.035; }
-        if (bl !== 0) { this._def(d, fc.lb.x, fc.lb.y, fw * 0.18, 0, bl); this._def(d, fc.rb.x, fc.rb.y, fw * 0.18, 0, bl); }
+        const torso = this.parts.torso;
+        const pivX = torso ? torso.x : 270, pivY = torso ? torso.y : 515;
+        const cosS = Math.cos(cp.spine), sinS = Math.sin(cp.spine);
 
-        const jd = this.sOpen * (fw * 0.16) + (this.expression === 'surprised' ? fw * 0.04 : 0);
-        const ws = (this.sWide - 0.3) * (fw * 0.03), mx = (fc.ul.x + fc.ll.x) / 2;
-        if (jd > 0.5) {
-          this._def(d, mx, fc.ll.y, fw * 0.17, 0, jd, 'b');
-          this._def(d, fc.ch.x, fc.ch.y, fw * 0.22, 0, jd * 0.65, 'b');
+        // Gövde (nefes esnemesi dahil)
+        if (torso) {
+          torso.container.position.set(pivX + cp.hipX, pivY + cp.hipY);
+          torso.container.rotation = torso.rot + cp.spine;
+          torso.container.scale.set(torso.scale * (1 + br * 0.015), torso.scale * (1 - br * 0.012));
         }
-        this._def(d, fc.ml.x, fc.ml.y, fw * 0.11, -ws, cl); this._def(d, fc.mr.x, fc.mr.y, fw * 0.11, ws, cl);
 
-        const angs = [0, cp.spine, cp.head, cp.lArm, cp.lFore, cp.rArm, cp.rFore, cp.lTh, cp.lSh, cp.rTh, cp.rSh];
-        const wm = new Array(this.bones.length);
-        for (let b = 0; b < this.bones.length; b++) {
-          const bn = this.bones[b], lm = b === 0 ? boneM(bn.piv.x, bn.piv.y, 0, cp.hipX, cp.hipY) : boneM(bn.piv.x, bn.piv.y, angs[b]);
-          wm[b] = bn.par === -1 ? lm : mulM(wm[bn.par], lm);
+        // Üst vücuda bağlı parçalar (Kafa, Kollar)
+        const attachTorso = (part, extraRot) => {
+          if (!part) return;
+          const rx = part.x - pivX, ry = part.y - pivY;
+          part.container.position.set(pivX + cp.hipX + rx * cosS - ry * sinS, pivY + cp.hipY + rx * sinS + ry * cosS);
+          part.container.rotation = part.rot + cp.spine + extraRot;
+        };
+
+        attachTorso(this.parts.lArm, cp.lArm);
+        if (this.parts.lArm) this._bendLimb(this.parts.lArm, cp.lFore, 0.45);
+
+        attachTorso(this.parts.rArm, cp.rArm);
+        if (this.parts.rArm) this._bendLimb(this.parts.rArm, cp.rFore, 0.45);
+
+        // Bacaklar (Kalça bounce + diz bükme)
+        if (this.parts.lLeg) {
+          this.parts.lLeg.container.position.set(this.parts.lLeg.x + cp.hipX * 0.7, this.parts.lLeg.y + cp.hipY * 0.85);
+          this.parts.lLeg.container.rotation = this.parts.lLeg.rot + cp.lLeg;
+          this._bendLimb(this.parts.lLeg, cp.lKnee, 0.44);
         }
-        const vc = d.length / 2, bc = this.bones.length;
-        for (let v = 0; v < vc; v++) {
-          let fx = 0, fy = 0, vx = d[v * 2], vy = d[v * 2 + 1];
-          for (let b = 0; b < bc; b++) { const w = this.weights[v * bc + b]; if (w < 0.002) continue; const m = wm[b]; fx += w * (m[0]*vx + m[2]*vy + m[4]); fy += w * (m[1]*vx + m[3]*vy + m[5]); }
-          d[v * 2] = fx; d[v * 2 + 1] = fy;
+        if (this.parts.rLeg) {
+          this.parts.rLeg.container.position.set(this.parts.rLeg.x + cp.hipX * 0.7, this.parts.rLeg.y + cp.hipY * 0.85);
+          this.parts.rLeg.container.rotation = this.parts.rLeg.rot + cp.rLeg;
+          this._bendLimb(this.parts.rLeg, cp.rKnee, 0.44);
         }
-        buf.update();
 
-        const hm = wm[2], headRot = Math.atan2(hm[1], hm[0]);
-        let blink = 0;
-        if ((t % 3.6) > 3.36) blink = Math.sin((((t % 3.6) - 3.36) / 0.24) * Math.PI);
-        this._drawLid(this.lLid, fc.le, hm, headRot, blink);
-        this._drawLid(this.rLid, fc.re, hm, headRot, blink);
+        // Kafa & Yüz İfadeleri & Dudak Senkronu
+        const head = this.parts.head;
+        if (head && this.facePts) {
+          attachTorso(head, cp.head);
+          const [e1, e2, m3, m4, c5] = this.facePts;
+          const eyeDist = Math.max(16, Math.hypot(e2.x - e1.x, e2.y - e1.y));
+          const fw = eyeDist * 2.25, ew = eyeDist * 0.46, eh = eyeDist * 0.34, eAng = Math.atan2(e2.y - e1.y, e2.x - e1.x);
 
-        this.mouthGfx.clear();
-        if (jd >= 3.5) {
-          const mw = Math.hypot(fc.mr.x - fc.ml.x, fc.mr.y - fc.ml.y) * 0.58 + ws, mh = Math.max(2, jd * 0.52), ly = fc.ll.y + mh * 0.15;
-          this.mouthGfx.position.set(hm[0]*mx + hm[2]*ly + hm[4], hm[1]*mx + hm[3]*ly + hm[5]);
-          this.mouthGfx.rotation = Math.atan2(fc.mr.y - fc.ml.y, fc.mr.x - fc.ml.x) + headRot;
-          this.mouthGfx.ellipse(0, 0, mw * 0.42, mh * 0.48).fill({ color: 0x1a0608, alpha: 0.78 });
+          const buf = head.plane.geometry.getAttribute('aPosition').buffer, d = buf.data;
+          d.set(head.base);
+
+          let cl = 0, bl = 0;
+          if (this.expression === 'happy') { cl = -fw * 0.04; bl = -fw * 0.025; }
+          else if (this.expression === 'surprised') { bl = -fw * 0.06; cl = fw * 0.015; }
+          else if (this.expression === 'sad') { bl = fw * 0.025; cl = fw * 0.035; }
+          if (bl !== 0) {
+            this._deformHead(d, head.base, e1.x, e1.y - eh * 0.75, fw * 0.18, 0, bl);
+            this._deformHead(d, head.base, e2.x, e2.y - eh * 0.75, fw * 0.18, 0, bl);
+          }
+
+          const jd = (this.sOpen * this.lipPower * fw * 0.14) + (this.expression === 'surprised' ? fw * 0.04 : 0);
+          const ws = (this.sWide - 0.3) * (fw * 0.035);
+          const mx = (m3.x + m4.x) / 2, my = (m3.y + m4.y) / 2;
+
+          if (jd > 0.5) {
+            this._deformHead(d, head.base, mx, my + fw * 0.02, fw * 0.18, 0, jd, 'b');
+            this._deformHead(d, head.base, c5.x, c5.y, fw * 0.24, 0, jd * 0.6, 'b');
+          }
+          this._deformHead(d, head.base, m3.x, m3.y, fw * 0.11, -ws, cl);
+          this._deformHead(d, head.base, m4.x, m4.y, fw * 0.11, ws, cl);
+          buf.update();
+
+          // Göz Kırpma
+          let blink = 0;
+          if ((t % 3.6) > 3.36) blink = Math.sin((((t % 3.6) - 3.36) / 0.24) * Math.PI);
+          if (!head._skinL) {
+            head._skinL = sampleSkin(head.ctx, e1.x - ew * 0.25, e1.y + eh * 0.85);
+            head._skinR = sampleSkin(head.ctx, e2.x + ew * 0.25, e2.y + eh * 0.85);
+          }
+          this._drawLid(head.lLid, e1.x, e1.y, ew, eh, eAng, head._skinL, blink);
+          this._drawLid(head.rLid, e2.x, e2.y, ew, eh, eAng, head._skinR, blink);
+
+          // Ağız İçi Gölgesi
+          head.mouthGfx.clear();
+          if (jd >= 3.0) {
+            const mw = Math.hypot(m4.x - m3.x, m4.y - m3.y) * 0.62 + ws, mh = Math.max(2, jd * 0.56);
+            head.mouthGfx.position.set(mx, my + mh * 0.25);
+            head.mouthGfx.rotation = Math.atan2(m4.y - m3.y, m4.x - m3.x);
+            head.mouthGfx.ellipse(0, 0, mw * 0.44, mh * 0.48).fill({ color: 0x1a0608, alpha: 0.82 });
+          }
         }
       }
     }
 
-    // ---------------- NOKTA EDİTÖRÜ ÇİZİM VE SÜRÜKLEME ----------------
-    const imgToStage = pt => ({ x: pt.x * rig.box.scale.x + rig.box.x, y: pt.y * rig.box.scale.y + rig.box.y });
-    const stageToImg = (sx, sy) => ({
-      x: Math.max(0, Math.min(currentChar.width, (sx - rig.box.x) / rig.box.scale.x)),
-      y: Math.max(0, Math.min(currentChar.height, (sy - rig.box.y) / rig.box.scale.y))
-    });
-
-    function drawPins() {
-      pCtx.clearRect(0, 0, 540, 864);
-      if (!currentChar || !editingPins) return;
-      const pts = currentChar.pts;
-
-      // Bağlantı çizgileri
-      pCtx.lineWidth = 2.5;
-      SKELETON_LINKS.forEach(([a, b]) => {
-        const ga = PIN_META[a].grp, gb = PIN_META[b].grp;
-        if (pinFilter !== 'all' && (ga !== pinFilter || gb !== pinFilter)) return;
-        const pa = imgToStage(pts[a]), pb = imgToStage(pts[b]);
-        pCtx.strokeStyle = 'rgba(255,255,255,0.65)';
-        pCtx.beginPath(); pCtx.moveTo(pa.x, pa.y); pCtx.lineTo(pb.x, pb.y); pCtx.stroke();
-      });
-
-      // Numaralı Noktalar
-      pts.forEach((pt, idx) => {
-        const meta = PIN_META[idx];
-        if (pinFilter !== 'all' && meta.grp !== pinFilter) return;
-        const sp = imgToStage(pt);
-        pCtx.beginPath();
-        pCtx.arc(sp.x, sp.y, dragIdx === idx ? 15 : 11, 0, Math.PI * 2);
-        pCtx.fillStyle = meta.col;
-        pCtx.fill();
-        pCtx.lineWidth = 2; pCtx.strokeStyle = '#111'; pCtx.stroke();
-
-        pCtx.fillStyle = '#000';
-        pCtx.font = 'bold 11px sans-serif';
-        pCtx.textAlign = 'center'; pCtx.textBaseline = 'middle';
-        pCtx.fillText(meta.n, sp.x, sp.y + 0.5);
-      });
+    // ---------------- EDİTÖR ÇİZİMİ & DOKUNMATİK KONTROL ----------------
+    function headLocalToStage(pt) {
+      const h = rig.parts.head; if (!h) return { x: 0, y: 0 };
+      const dx = (pt.x - h.px * h.w) * h.scale, dy = (pt.y - h.py * h.h) * h.scale;
+      const c = Math.cos(h.rot), s = Math.sin(h.rot);
+      return { x: h.x + dx * c - dy * s, y: h.y + dx * s + dy * c };
+    }
+    function stageToHeadLocal(sx, sy) {
+      const h = rig.parts.head; if (!h) return { x: 0, y: 0 };
+      const dx = sx - h.x, dy = sy - h.y, c = Math.cos(-h.rot), s = Math.sin(-h.rot);
+      return {
+        x: Math.max(0, Math.min(h.w, (dx * c - dy * s) / h.scale + h.px * h.w)),
+        y: Math.max(0, Math.min(h.h, (dx * s + dy * c) / h.scale + h.py * h.h))
+      };
     }
 
-    function getStageCoords(e) {
-      const r = pinCanvas.getBoundingClientRect();
-      return { sx: (e.clientX - r.left) * (540 / r.width), sy: (e.clientY - r.top) * (864 / r.height) };
+    function drawOverlay() {
+      eCtx.clearRect(0, 0, 540, 864);
+      if (!editMode || !rig) return;
+
+      if (toolMode === 'face' && rig.parts.head && rig.facePts) {
+        const cols = ['#38bdf8', '#38bdf8', '#f472b6', '#f472b6', '#facc15'];
+        rig.facePts.forEach((pt, i) => {
+          const sp = headLocalToStage(pt);
+          eCtx.beginPath(); eCtx.arc(sp.x, sp.y, 11, 0, Math.PI * 2);
+          eCtx.fillStyle = cols[i]; eCtx.fill(); eCtx.lineWidth = 2; eCtx.strokeStyle = '#111'; eCtx.stroke();
+          eCtx.fillStyle = '#000'; eCtx.font = 'bold 11px sans-serif'; eCtx.textAlign = 'center'; eCtx.textBaseline = 'middle';
+          eCtx.fillText(i + 1, sp.x, sp.y + 0.5);
+        });
+        return;
+      }
+
+      // Seçili parçanın çerçevesini ve tüm eklem vidalarını çiz
+      const p = rig.parts[selPart];
+      if (p) {
+        eCtx.save();
+        eCtx.translate(p.x, p.y);
+        eCtx.rotate(p.rot);
+        eCtx.strokeStyle = '#38bdf8';
+        eCtx.lineWidth = 2;
+        eCtx.setLineDash([6, 4]);
+        eCtx.strokeRect(-p.px * p.w * p.scale, -p.py * p.h * p.scale, p.w * p.scale, p.h * p.scale);
+        eCtx.restore();
+      }
+
+      for (const [k, part] of Object.entries(rig.parts)) {
+        const isSel = k === selPart;
+        eCtx.beginPath();
+        eCtx.arc(part.x, part.y, isSel ? 12 : 8, 0, Math.PI * 2);
+        eCtx.fillStyle = isSel ? '#facc15' : 'rgba(255,255,255,0.6)';
+        eCtx.fill();
+        eCtx.lineWidth = 2; eCtx.strokeStyle = '#111'; eCtx.stroke();
+      }
     }
 
-    pinCanvas.addEventListener('pointerdown', e => {
-      if (!currentChar || !editingPins) return;
-      const { sx, sy } = getStageCoords(e);
-      let best = -1, bestD = 38; // Parmak dostu yakalama yarıçapı
-      currentChar.pts.forEach((pt, idx) => {
-        if (pinFilter !== 'all' && PIN_META[idx].grp !== pinFilter) return;
-        const sp = imgToStage(pt), d = Math.hypot(sp.x - sx, sp.y - sy);
-        if (d < bestD) { bestD = d; best = idx; }
-      });
-      if (best !== -1) {
-        undoStack.push(clonePts(currentChar.pts));
-        if (undoStack.length > 30) undoStack.shift();
-        dragIdx = best;
-        pinCanvas.setPointerCapture(e.pointerId);
-        statusEl.textContent = `Sürükleniyor: ${PIN_META[best].n} - ${PIN_META[best].name}`;
-        drawPins();
+    function syncPartSliders() {
+      const p = rig?.parts[selPart];
+      if (!p) return;
+      $('partScale').value = p.scale;
+      $('partRot').value = p.rot;
+    }
+
+    function selectPart(key) {
+      selPart = key;
+      document.querySelectorAll('[data-sel]').forEach(b => b.classList.toggle('active', b.dataset.sel === key));
+      syncPartSliders();
+      drawOverlay();
+    }
+
+    function getCanvasXY(e) {
+      const r = editCanvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (540 / r.width), y: (e.clientY - r.top) * (864 / r.height) };
+    }
+
+    editCanvas.addEventListener('pointerdown', e => {
+      if (!editMode || !rig) return;
+      const { x, y } = getCanvasXY(e);
+
+      if (toolMode === 'face' && rig.facePts) {
+        let best = -1, bd = 38;
+        rig.facePts.forEach((pt, i) => {
+          const sp = headLocalToStage(pt), d = Math.hypot(sp.x - x, sp.y - y);
+          if (d < bd) { bd = d; best = i; }
+        });
+        if (best !== -1) {
+          dragState = { type: 'face', idx: best };
+          editCanvas.setPointerCapture(e.pointerId);
+        }
+        return;
+      }
+
+      if (toolMode === 'pivot' && rig.parts[selPart]) {
+        const p = rig.parts[selPart];
+        if (Math.hypot(p.x - x, p.y - y) < 48) {
+          dragState = { type: 'pivot', part: p, lx: x, ly: y };
+          editCanvas.setPointerCapture(e.pointerId);
+        }
+        return;
+      }
+
+      // Parça Taşı: önce dokunulan noktaya en yakın parça merkezini/kutusunu bul
+      let hitKey = null, bestD = 9999;
+      for (const [k, p] of Object.entries(rig.parts)) {
+        const cx = p.x + (0.5 - p.px) * p.w * p.scale;
+        const cy = p.y + (0.5 - p.py) * p.h * p.scale;
+        const d = Math.hypot(cx - x, cy - y);
+        if (d < Math.max(p.w, p.h) * p.scale * 0.65 && d < bestD) { bestD = d; hitKey = k; }
+      }
+      if (hitKey) selectPart(hitKey);
+      const targetP = rig.parts[selPart];
+      if (targetP) {
+        dragState = { type: 'move', part: targetP, lx: x, ly: y };
+        editCanvas.setPointerCapture(e.pointerId);
       }
     });
 
-    pinCanvas.addEventListener('pointermove', e => {
-      if (dragIdx === -1 || !currentChar) return;
-      const { sx, sy } = getStageCoords(e);
-      currentChar.pts[dragIdx] = stageToImg(sx, sy);
-      drawPins();
+    editCanvas.addEventListener('pointermove', e => {
+      if (!dragState) return;
+      const { x, y } = getCanvasXY(e);
+      if (dragState.type === 'face') {
+        rig.facePts[dragState.idx] = stageToHeadLocal(x, y);
+        if (rig.parts.head) { rig.parts.head._skinL = null; rig.parts.head._skinR = null; }
+        drawOverlay();
+      } else if (dragState.type === 'move') {
+        dragState.part.x += x - dragState.lx;
+        dragState.part.y += y - dragState.ly;
+        dragState.lx = x; dragState.ly = y;
+        rig.applyRestPose();
+        drawOverlay();
+      } else if (dragState.type === 'pivot') {
+        const p = dragState.part, dx = x - dragState.lx, dy = y - dragState.ly;
+        p.x += dx; p.y += dy;
+        const c = Math.cos(-p.rot), s = Math.sin(-p.rot);
+        const ldx = (dx * c - dy * s) / (p.w * p.scale), ldy = (dx * s + dy * c) / (p.h * p.scale);
+        p.px = Math.max(0, Math.min(1, p.px + ldx));
+        p.py = Math.max(0, Math.min(1, p.py + ldy));
+        dragState.lx = x; dragState.ly = y;
+        rig.applyRestPose();
+        drawOverlay();
+      }
     });
 
-    const endDrag = () => {
-      if (dragIdx !== -1) {
-        dragIdx = -1; drawPins();
-        statusEl.textContent = 'Noktaları düzeltip "Canlandır ▶" butonuna basın.';
-      }
-    };
-    pinCanvas.addEventListener('pointerup', endDrag);
-    pinCanvas.addEventListener('pointercancel', endDrag);
+    const stopDrag = () => { dragState = null; };
+    editCanvas.addEventListener('pointerup', stopDrag);
+    editCanvas.addEventListener('pointercancel', stopDrag);
 
-    function enterPinEditor() {
-      editingPins = true;
-      rig.resetPose();
-      pinCanvas.classList.remove('hidden');
-      $('pinPanel').classList.remove('hidden');
-      $('animPanel').classList.add('hidden');
-      drawPins();
-      statusEl.style.color = '#38bdf8';
-      statusEl.textContent = 'Noktaları sürükleyerek düzeltin, sonra "Canlandır ▶"a basın.';
-    }
+    // ---------------- PARÇA & KONTROL OLAYLARI ----------------
+    document.querySelectorAll('#uploadGrid input').forEach(inp => {
+      inp.addEventListener('change', async e => {
+        const f = e.target.files[0], key = inp.dataset.part;
+        if (!f || !rig) return;
+        statusEl.textContent = `${key} parçası yükleniyor...`;
+        const c = await loadTransparentCanvas(f);
+        rig.setPart(key, c);
+        const card = $('card-' + key);
+        card.classList.add('loaded');
+        card.querySelector('small').textContent = '✓ Yüklü';
+        selectPart(key);
+        $('animateBtn').disabled = false;
+        statusEl.textContent = 'Parçaları sürükleyip yerleştirin, hazır olunca "Canlandır ▶"a basın.';
+      });
+    });
 
-    function enterAnimMode() {
-      editingPins = false;
-      pinCanvas.classList.add('hidden');
-      $('pinPanel').classList.add('hidden');
+    document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-tool]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); toolMode = b.dataset.tool;
+      if (toolMode === 'face') statusEl.textContent = '1-2: Gözler, 3-4: Ağız köşeleri, 5: Çene. Sürükleyip düzeltin.';
+      else if (toolMode === 'pivot') statusEl.textContent = 'Seçili parçanın sarı eklem vidasını sürükleyin.';
+      else statusEl.textContent = 'Parçaya dokunup sürükleyerek yerini oturtun.';
+      drawOverlay();
+    }));
+
+    document.querySelectorAll('[data-sel]').forEach(b => b.addEventListener('click', () => selectPart(b.dataset.sel)));
+    $('partScale').addEventListener('input', e => {
+      const p = rig?.parts[selPart]; if (!p) return;
+      p.scale = parseFloat(e.target.value); rig.applyRestPose(); drawOverlay();
+    });
+    $('partRot').addEventListener('input', e => {
+      const p = rig?.parts[selPart]; if (!p) return;
+      p.rot = parseFloat(e.target.value); rig.applyRestPose(); drawOverlay();
+    });
+    $('toggleLayerBtn').addEventListener('click', () => {
+      const p = rig?.parts[selPart]; if (!p) return;
+      p.z = p.z <= 3 ? 6 : 2;
+      rig.applyRestPose();
+      statusEl.textContent = p.z >= 6 ? 'Parça gövdenin ÖNÜNE alındı.' : 'Parça gövdenin ARKASINA alındı.';
+    });
+    $('autoAlignBtn').addEventListener('click', () => {
+      if (rig) { rig.autoAlignToTorso(); syncPartSliders(); drawOverlay(); }
+    });
+
+    $('animateBtn').addEventListener('click', () => {
+      editMode = false;
+      editCanvas.classList.add('hidden');
+      $('uploadGrid').classList.add('hidden');
+      $('assemblePanel').classList.add('hidden');
       $('animPanel').classList.remove('hidden');
-      rig.setup(buildRigDataFromPoints(currentChar));
-      $('recBtn').disabled = false; $('exportBtn').disabled = false;
-      statusEl.style.color = '#38bdf8';
-      statusEl.textContent = 'Canlandırıldı! Yüz ifadeleri, otomatik veya manuel hareketleri deneyin.';
-    }
-
-    // ---------------- GÖRSEL & KONTROL OLAYLARI ----------------
-    async function processImg(file) {
-      statusEl.style.color = '#38bdf8'; statusEl.textContent = 'Görsel taranıyor ve noktalar hazırlanıyor...';
-      try {
-        const c = await resizeImg(file);
-        const info = detectInitialPoints(c);
-        currentChar = { ...info, pts: clonePts(info.aiPts) };
-        undoStack = [];
-        rig.setup(buildRigDataFromPoints(currentChar));
-        enterPinEditor();
-      } catch (e) { window.__ERR('Görsel Hatası: ' + e.message); }
-    }
-
-    $('imgInput').addEventListener('change', e => {
-      const f = e.target.files[0]; if (!f) return;
-      if (!modelsReady) { pendingFile = f; statusEl.textContent = 'Görsel seçildi, modeller bekleniyor...'; }
-      else processImg(f);
+      statusEl.textContent = 'Canlandırıldı! Ses yükleyebilir, hareket seçip MP4 alabilirsiniz.';
     });
+
+    $('backEditBtn').addEventListener('click', () => {
+      editMode = true; audioSync.stop();
+      rig.applyRestPose();
+      editCanvas.classList.remove('hidden');
+      $('uploadGrid').classList.remove('hidden');
+      $('assemblePanel').classList.remove('hidden');
+      $('animPanel').classList.add('hidden');
+      drawOverlay();
+    });
+
     $('audioInput').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
       await audioSync.load(f); $('playBtn').disabled = false; statusEl.textContent = 'Ses yüklendi!';
     });
-
-    // Pin Editor Butonları
-    document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('[data-filter]').forEach(x => x.classList.remove('active'));
-      b.classList.add('active'); pinFilter = b.dataset.filter; drawPins();
-    }));
-    $('undoBtn').addEventListener('click', () => {
-      if (undoStack.length && currentChar) { currentChar.pts = undoStack.pop(); drawPins(); }
+    $('bgFileInput').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f || !rig) return;
+      rig.setCustomBg(await loadTransparentCanvas(f, 960));
     });
-    $('aiGuessBtn').addEventListener('click', () => {
-      if (!currentChar) return; undoStack.push(clonePts(currentChar.pts));
-      currentChar.pts = clonePts(currentChar.aiPts); drawPins(); statusEl.textContent = 'AI tahmini yüklendi.';
-    });
-    $('roughGuessBtn').addEventListener('click', () => {
-      if (!currentChar) return; undoStack.push(clonePts(currentChar.pts));
-      currentChar.pts = clonePts(currentChar.roughPts); drawPins(); statusEl.textContent = 'Kaba şablon yüklendi.';
-    });
-    $('resetPinsBtn').addEventListener('click', () => {
-      if (!currentChar) return; undoStack.push(clonePts(currentChar.pts));
-      currentChar.pts = clonePts(currentChar.aiPts); drawPins();
-    });
-    $('animateBtn').addEventListener('click', () => { if (currentChar) enterAnimMode(); });
-    $('editPinsBtn').addEventListener('click', () => { if (currentChar) enterPinEditor(); });
-
-    // Animasyon Kontrolleri
     $('expressionSelect').addEventListener('change', e => { if (rig) rig.expression = e.target.value; });
-    $('bgSelect').addEventListener('change', e => {
-      if (!rig) return; const pr = rig.bgMode === 'raw'; rig.bgMode = e.target.value;
-      if (pr !== (rig.bgMode === 'raw')) rig.rebuild(); else rig.applyBg();
-    });
+    $('bgSelect').addEventListener('change', e => { if (rig) { rig.bgMode = e.target.value; rig.applyBg(); } });
+    $('lipPower').addEventListener('input', e => { if (rig) rig.lipPower = parseFloat(e.target.value); });
+
     $('modeAutoBtn').addEventListener('click', () => {
       if (rig) rig.mode = 'auto'; $('modeAutoBtn').classList.add('active'); $('modeManualBtn').classList.remove('active'); $('manualPanel').classList.add('hidden');
     });
@@ -714,10 +803,10 @@
         liveRec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
         liveRec.onstop = () => {
           const ext = mime.includes('mp4') ? 'mp4' : 'webm', a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob(chunks, { type: mime || 'video/webm' })); a.download = 'canli-video.' + ext; a.click();
+          a.href = URL.createObjectURL(new Blob(chunks, { type: mime || 'video/webm' })); a.download = 'kukla-canli.' + ext; a.click();
           statusEl.textContent = 'Canlı kayıt indirildi!';
         };
-        liveRec.start(200); recOn = true; $('recBtn').textContent = 'Kaydı Bitir'; $('recBtn').style.background = '#991b1b'; statusEl.textContent = 'KAYITTA! Hareketleri yapabilirsiniz.';
+        liveRec.start(200); recOn = true; $('recBtn').textContent = 'Kaydı Bitir'; $('recBtn').style.background = '#991b1b'; statusEl.textContent = 'KAYITTA!';
       } else { recOn = false; audioSync.stop(); liveRec.stop(); $('recBtn').textContent = 'Canlı Kayıt'; $('recBtn').style.background = '#dc2626'; }
     });
 
@@ -762,42 +851,34 @@
           if (f % 5 === 0) statusEl.textContent = `MP4 Üretiliyor: %${Math.round((f / tot) * 100)}`;
         }
         await vEnc.flush(); if (aEnc) await aEnc.flush(); muxer.finalize(); rig.app.ticker.start();
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: 'video/mp4' })); a.download = '3d-avatar.mp4'; a.click();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: 'video/mp4' })); a.download = 'parcali-avatar.mp4'; a.click();
         statusEl.textContent = 'Tamamlandı! MP4 indirildi.';
       } catch (e) { window.__ERR(e.message); rig.app.ticker.start(); }
       finally { $('exportBtn').disabled = false; $('recBtn').disabled = false; }
     });
 
-    async function taskSafe(Cls, vis, url, opts) {
-      try { return await Cls.createFromOptions(vis, { baseOptions: { modelAssetPath: url, delegate: 'GPU' }, ...opts }); }
-      catch { return await Cls.createFromOptions(vis, { baseOptions: { modelAssetPath: url, delegate: 'CPU' }, ...opts }); }
-    }
-
     async function boot() {
-      statusEl.textContent = '1/4 Grafik motoru yükleniyor...';
+      statusEl.textContent = '1/2 Grafik motoru yükleniyor...';
       await loadScript(['https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js', 'https://unpkg.com/pixi.js@8/dist/pixi.min.js']);
-      rig = new FullBodyRig(); await rig.init(stageWrap);
+      rig = new CutoutPuppetRig(); await rig.init(stageWrap);
       let el = 0; rig.app.ticker.add(tk => {
-        if (editingPins) return;
+        if (editMode) return;
         el += tk.deltaMS / 1000;
         const { open, wide } = audioSync.liveMouth();
         rig.update(el, open, wide);
       });
 
-      statusEl.textContent = '2/4 Yapay zeka indiriliyor...';
+      statusEl.textContent = '2/2 Yüz algılama modeli yükleniyor...';
       let MP, wasmBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
       try { MP = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs'); }
       catch { MP = await import('https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs'); wasmBase = 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm'; }
       const vis = await MP.FilesetResolver.forVisionTasks(wasmBase);
-
-      statusEl.textContent = '3/4 Yüz modeli yükleniyor...';
-      faceLM = await taskSafe(MP.FaceLandmarker, vis, 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', { runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: 0.25 });
-
-      statusEl.textContent = '4/4 Tam boy vücut modeli yükleniyor...';
-      poseLM = await taskSafe(MP.PoseLandmarker, vis, 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', { runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: 0.25, outputSegmentationMasks: true });
-
-      modelsReady = true; statusEl.textContent = 'Hazır! Tam boy 3D karakter görseli seçin.';
-      if (pendingFile) { const f = pendingFile; pendingFile = null; processImg(f); }
+      try {
+        faceLM = await MP.FaceLandmarker.createFromOptions(vis, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: 0.2 });
+      } catch {
+        faceLM = await MP.FaceLandmarker.createFromOptions(vis, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: 0.2 });
+      }
+      modelsReady = true; statusEl.textContent = 'Hazır! Yukarıdaki kutulara şeffaf parçaları yükleyin.';
     }
     boot();
   </script>
