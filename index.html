@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>3D Tam Boy Avatar Stüdyosu</title>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -21,7 +22,7 @@
       width: 100%;
       max-width: 380px;
       aspect-ratio: 540 / 864;
-      max-height: 56vh;
+      max-height: 55vh;
       background: #18181b;
       border-radius: 16px;
       overflow: hidden;
@@ -69,7 +70,8 @@
     .slider-row input[type="range"] { flex: 1; accent-color: #6366f1; }
     #status {
       font-size: 12px; color: #38bdf8; text-align: center;
-      padding: 6px; background: #111116; border-radius: 8px;
+      padding: 8px; background: #111116; border-radius: 8px;
+      word-break: break-word;
     }
     .hidden { display: none !important; }
   </style>
@@ -79,7 +81,7 @@
   <div id="stage-wrap"></div>
 
   <div class="panel">
-    <div id="status">Yapay zeka modelleri yükleniyor...</div>
+    <div id="status">Başlatılıyor (0/4)...</div>
 
     <div class="grid-2">
       <div>
@@ -113,13 +115,11 @@
       </div>
     </div>
 
-    <!-- Mod Seçimi -->
     <div class="grid-2">
       <button id="modeAutoBtn" class="tab-btn active">Otomatik Hareket</button>
       <button id="modeManualBtn" class="tab-btn">Manuel Kontrol</button>
     </div>
 
-    <!-- Manuel Panel -->
     <div id="manualPanel" class="hidden" style="display:flex; flex-direction:column; gap:8px; background:#14141a; padding:10px; border-radius:12px;">
       <label style="margin:0">Hazır Aksiyonlar</label>
       <div class="grid-3">
@@ -140,7 +140,6 @@
       <div class="slider-row"><span>Çökme (Diz)</span><input type="range" id="slSquat" min="0" max="1" step="0.02" value="0"></div>
     </div>
 
-    <!-- Oynatma ve İndirme -->
     <div class="grid-3">
       <button id="playBtn" disabled>Ses Çal</button>
       <button id="recBtn" disabled style="background:#dc2626">Canlı Kayıt</button>
@@ -149,10 +148,6 @@
   </div>
 
   <script type="module">
-    import { Application, Container, MeshPlane, Graphics, Sprite, Texture } from 'https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.mjs';
-    import { FilesetResolver, FaceLandmarker, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
-    import { Muxer, ArrayBufferTarget } from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm';
-
     const statusEl = document.getElementById('status');
     const stageWrap = document.getElementById('stage-wrap');
     const imgInput = document.getElementById('imgInput');
@@ -166,35 +161,108 @@
     const recBtn = document.getElementById('recBtn');
     const exportBtn = document.getElementById('exportBtn');
 
-    // ---------------- 1. VISION + SEGMENTASYON ----------------
+    // Herhangi bir beklenmedik hatayı anında ekranda göster
+    window.addEventListener('error', (e) => {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = 'Hata: ' + (e.message || e.error);
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = 'Hata: ' + (e.reason?.message || e.reason);
+    });
+
+    // Global durumlar
+    let PIXI = null;
     let faceLandmarker = null;
     let poseLandmarker = null;
+    let modelsReady = false;
+    let pendingImageFile = null;
+    let rig = null;
 
-    async function initVision() {
-      const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
-          delegate: 'GPU'
-        },
-        runningMode: 'IMAGE',
-        numFaces: 1,
-        minFaceDetectionConfidence: 0.25
-      });
-      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-          delegate: 'GPU'
-        },
-        runningMode: 'IMAGE',
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.25,
-        outputSegmentationMasks: true
-      });
+    // ---------------- SES ANALİZİ ----------------
+    class AudioLipSync {
+      constructor() {
+        this.audioCtx = null; this.audioBuffer = null;
+        this.source = null; this.analyser = null; this.freqData = null;
+        this.isPlaying = false;
+      }
+      _ensureCtx() {
+        if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      }
+      async loadFile(file) {
+        this._ensureCtx();
+        this.audioBuffer = await this.audioCtx.decodeAudioData(await file.arrayBuffer());
+      }
+      playLive(onEnded) {
+        if (!this.audioBuffer) return;
+        this._ensureCtx(); this.stop();
+        this.source = this.audioCtx.createBufferSource();
+        this.source.buffer = this.audioBuffer;
+        this.analyser = this.audioCtx.createAnalyser();
+        this.analyser.fftSize = 256; this.analyser.smoothingTimeConstant = 0.4;
+        this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+        this.source.connect(this.analyser);
+        this.analyser.connect(this.audioCtx.destination);
+        this.source.onended = () => { this.isPlaying = false; if (onEnded) onEnded(); };
+        this.source.start(0); this.isPlaying = true;
+      }
+      stop() {
+        if (this.source) { try { this.source.stop(); } catch {} this.source.disconnect(); this.source = null; }
+        this.isPlaying = false;
+      }
+      getLiveMouth() {
+        if (!this.isPlaying || !this.analyser) return { open: 0, wide: 0 };
+        this.analyser.getByteFrequencyData(this.freqData);
+        let low = 0, high = 0;
+        for (let i = 1; i < 12; i++) low += this.freqData[i];
+        for (let i = 12; i < 35; i++) high += this.freqData[i];
+        const open = Math.min(1, (low / (11 * 255)) * 2.4);
+        return { open: open < 0.08 ? 0 : open, wide: Math.min(1, (high / (23 * 255)) * 2.8) };
+      }
+      getMouthAtTime(t) {
+        if (!this.audioBuffer) return { open: 0, wide: 0 };
+        const sr = this.audioBuffer.sampleRate, data = this.audioBuffer.getChannelData(0);
+        const center = Math.floor(t * sr), win = Math.floor(sr * 0.03);
+        const s = Math.max(0, center - win), e = Math.min(data.length, center + win);
+        let sumSq = 0, zc = 0;
+        for (let i = s + 1; i < e; i++) {
+          sumSq += data[i] * data[i];
+          if ((data[i] >= 0 && data[i - 1] < 0) || (data[i] < 0 && data[i - 1] >= 0)) zc++;
+        }
+        const rms = Math.sqrt(sumSq / Math.max(1, e - s));
+        const open = Math.min(1, rms * 4.5);
+        return { open: open < 0.06 ? 0 : open, wide: Math.min(1, (zc / Math.max(1, e - s)) * 6.0) };
+      }
+    }
+    const audioSync = new AudioLipSync();
+
+    // ---------------- YARDIMCI MATEMATİK ----------------
+    function distToSegment(px, py, ax, ay, bx, by) {
+      const dx = bx - ax, dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      if (len2 < 1e-4) return Math.hypot(px - ax, py - ay);
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
     }
 
+    function mulMat(m1, m2) {
+      return [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
+      ];
+    }
+
+    function makeBoneMat(px, py, angle, dx = 0, dy = 0) {
+      const c = Math.cos(angle), s = Math.sin(angle);
+      return [c, s, -s, c, px + dx - (px * c - py * s), py + dy - (px * s + py * c)];
+    }
+
+    // ---------------- GÖRÜNTÜ ANALİZİ ----------------
     async function loadAndResizeImage(file) {
       const img = new Image();
       img.src = URL.createObjectURL(file);
@@ -208,14 +276,10 @@
       return c;
     }
 
-    // Karakteri arka plandan ayırıp orijinal arka planı temizleyen yardımcı
     function buildLayersFromCanvas(srcCanvas, maskObj) {
       const w = srcCanvas.width, h = srcCanvas.height;
-      const srcCtx = srcCanvas.getContext('2d');
-      const srcImg = srcCtx.getImageData(0, 0, w, h);
-      const px = srcImg.data;
+      const px = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
 
-      // Şeffaf PNG mi kontrol et
       let transparentCount = 0;
       for (let i = 3; i < px.length; i += 64) if (px[i] < 200) transparentCount++;
       const alreadyTransparent = transparentCount > (px.length / 64) * 0.1;
@@ -237,12 +301,168 @@
 
       const maskArr = maskObj.getAsFloat32Array();
       const mw = maskObj.width, mh = maskObj.height;
-
       const fgData = fgCtx.createImageData(w, h);
       const bgOnlyData = bgCtx.createImageData(w, h);
 
       for (let y = 0; y < h; y++) {
         const my = Math.min(mh - 1, Math.floor((y / h) * mh));
+        for (let x = 0; x < w; x++) {
+          const mx = Math.min(mw - 1, Math.floor((x / w) * mw));
+          const m = maskArr[my * mw + mx];
+          const idx = (y * w + x) * 4;
+          const alpha = Math.max(0, Math.min(1, (m - 0.22) / 0.45));
+
+          fgData.data[idx] = px[idx];
+          fgData.data[idx + 1] = px[idx + 1];
+          fgData.data[idx + 2] = px[idx + 2];
+          fgData.data[idx + 3] = Math.round(alpha * 255);
+
+          bgOnlyData.data[idx] = px[idx];
+          bgOnlyData.data[idx + 1] = px[idx + 1];
+          bgOnlyData.data[idx + 2] = px[idx + 2];
+          bgOnlyData.data[idx + 3] = m < 0.35 ? 255 : 0;
+        }
+      }
+      fgCtx.putImageData(fgData, 0, 0);
+
+      const tempBg = document.createElement('canvas');
+      tempBg.width = w; tempBg.height = h;
+      tempBg.getContext('2d').putImageData(bgOnlyData, 0, 0);
+
+      const tiny = document.createElement('canvas');
+      tiny.width = 24; tiny.height = 36;
+      const tCtx = tiny.getContext('2d');
+      tCtx.fillStyle = '#22222c';
+      tCtx.fillRect(0, 0, 24, 36);
+      tCtx.drawImage(tempBg, 0, 0, 24, 36);
+
+      bgCtx.drawImage(tiny, 0, 0, w, h);
+      bgCtx.drawImage(tempBg, 0, 0);
+
+      return { fgCanvas, bgCanvas, rawCanvas: srcCanvas };
+    }
+
+    function analyzeCharacter(canvasEl) {
+      const w = canvasEl.width, h = canvasEl.height;
+      const toPx = (pt) => ({ x: pt.x * w, y: pt.y * h });
+
+      const faceRes = faceLandmarker.detect(canvasEl);
+      const poseRes = poseLandmarker.detect(canvasEl);
+      const f = faceRes.faceLandmarks?.[0] || null;
+      const p = poseRes.landmarks?.[0] || null;
+      const mask = poseRes.segmentationMasks?.[0] || null;
+
+      if (!f && !p) {
+        if (mask) mask.close();
+        throw new Error('Karakterin yüzü veya vücudu algılanamadı. Lütfen daha net bir görsel seçin.');
+      }
+
+      const nose = p ? toPx(p[0]) : (f ? toPx(f[1]) : { x: w * 0.5, y: h * 0.18 });
+      const lShoulder = p ? toPx(p[11]) : { x: nose.x + w * 0.14, y: nose.y + h * 0.14 };
+      const rShoulder = p ? toPx(p[12]) : { x: nose.x - w * 0.14, y: nose.y + h * 0.14 };
+      const shoulderMid = { x: (lShoulder.x + rShoulder.x) / 2, y: (lShoulder.y + rShoulder.y) / 2 };
+      const sw = Math.max(w * 0.12, Math.hypot(lShoulder.x - rShoulder.x, lShoulder.y - rShoulder.y));
+
+      const lElbow = p ? toPx(p[13]) : { x: lShoulder.x + sw * 0.45, y: lShoulder.y + sw * 1.1 };
+      const rElbow = p ? toPx(p[14]) : { x: rShoulder.x - sw * 0.45, y: rShoulder.y + sw * 1.1 };
+      const lWrist = p ? toPx(p[15]) : { x: lElbow.x + sw * 0.25, y: lElbow.y + sw * 1.0 };
+      const rWrist = p ? toPx(p[16]) : { x: rElbow.x - sw * 0.25, y: rElbow.y + sw * 1.0 };
+
+      const lHip = p ? toPx(p[23]) : { x: shoulderMid.x + sw * 0.35, y: shoulderMid.y + sw * 2.1 };
+      const rHip = p ? toPx(p[24]) : { x: shoulderMid.x - sw * 0.35, y: shoulderMid.y + sw * 2.1 };
+      const hipMid = { x: (lHip.x + rHip.x) / 2, y: (lHip.y + rHip.y) / 2 };
+
+      const lKnee = p ? toPx(p[25]) : { x: lHip.x + sw * 0.05, y: lHip.y + sw * 1.5 };
+      const rKnee = p ? toPx(p[26]) : { x: rHip.x - sw * 0.05, y: rHip.y + sw * 1.5 };
+      const lAnkle = p ? toPx(p[27]) : { x: lKnee.x, y: Math.min(h * 0.95, lKnee.y + sw * 1.5) };
+      const rAnkle = p ? toPx(p[28]) : { x: rKnee.x, y: Math.min(h * 0.95, rKnee.y + sw * 1.5) };
+
+      let face = null;
+      if (f) {
+        const fw = Math.hypot((f[454].x - f[234].x) * w, (f[454].y - f[234].y) * h);
+        face = {
+          fw,
+          leftEye: { upper: toPx(f[159]), lower: toPx(f[145]) },
+          rightEye: { upper: toPx(f[386]), lower: toPx(f[374]) },
+          leftBrow: toPx(f[105]), rightBrow: toPx(f[334]),
+          upperLip: toPx(f[13]), lowerLip: toPx(f[14]),
+          mouthLeft: toPx(f[61]), mouthRight: toPx(f[291]),
+          chin: toPx(f[152])
+        };
+      } else {
+        const fw = sw * 0.72;
+        face = {
+          fw,
+          leftEye: { upper: { x: nose.x - fw * 0.2, y: nose.y - fw * 0.14 }, lower: { x: nose.x - fw * 0.2, y: nose.y - fw * 0.06 } },
+          rightEye: { upper: { x: nose.x + fw * 0.2, y: nose.y - fw * 0.14 }, lower: { x: nose.x + fw * 0.2, y: nose.y - fw * 0.06 } },
+          leftBrow: { x: nose.x - fw * 0.2, y: nose.y - fw * 0.24 },
+          rightBrow: { x: nose.x + fw * 0.2, y: nose.y - fw * 0.24 },
+          upperLip: { x: nose.x, y: nose.y + fw * 0.17 },
+          lowerLip: { x: nose.x, y: nose.y + fw * 0.23 },
+          mouthLeft: { x: nose.x - fw * 0.16, y: nose.y + fw * 0.2 },
+          mouthRight: { x: nose.x + fw * 0.16, y: nose.y + fw * 0.2 },
+          chin: { x: nose.x, y: nose.y + fw * 0.4 }
+        };
+      }
+
+      const layers = buildLayersFromCanvas(canvasEl, mask);
+      if (mask) mask.close();
+
+      return {
+        width: w, height: h, sw, layers, face,
+        pose: { nose, lShoulder, rShoulder, shoulderMid, lElbow, rElbow, lWrist, rWrist, lHip, rHip, hipMid, lKnee, rKnee, lAnkle, rAnkle }
+      };
+    }
+
+    // ---------------- 11 KEMİKLİ TAM BOY RİG ----------------
+    class FullBodyRigEngine {
+      constructor(w = 540, h = 864) {
+        this.width = w; this.height = h;
+        this.app = new PIXI.Application();
+        this.stageBox = new PIXI.Container();
+        this.bgSprite = null;
+        this.bgSolid = new PIXI.Graphics();
+        this.plane = null;
+        this.mouthGfx = new PIXI.Graphics();
+        this.basePos = null;
+        this.vertexWeights = null;
+        this.bones = [];
+        this.data = null;
+
+        this.expression = expressionSelect.value;
+        this.bgMode = bgSelect.value;
+        this.controlMode = 'auto';
+        this.manualAction = 'none';
+        this.manualParams = { spine: 0, head: 0, lArm: 0, rArm: 0, elbow: 0, squat: 0 };
+
+        this.smoothOpen = 0; this.smoothWide = 0;
+        this.curPose = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lThigh: 0, lShin: 0, rThigh: 0, rShin: 0 };
+      }
+
+      async init(mount) {
+        await this.app.init({
+          width: this.width, height: this.height,
+          background: '#121218', preserveDrawingBuffer: true, antialias: true
+        });
+        mount.appendChild(this.app.canvas);
+        this.app.stage.addChild(this.bgSolid, this.stageBox);
+        this.applyBackgroundMode();
+      }
+
+      setupCharacter(charData) {
+        this.data = charData;
+        const p = charData.pose, sw = charData.sw;
+
+        this.bones = [
+          { id: 'hips',      parent: -1, pivot: p.hipMid,      a: p.lHip,        b: p.rHip },
+          { id: 'spine',     parent: 0,  pivot: p.hipMid,      a: p.hipMid,      b: p.shoulderMid },
+          { id: 'head',      parent: 1,  pivot: p.shoulderMid, a: p.shoulderMid, b: { x: p.nose.x, y: p.nose.y - sw * 0.7 } },
+          { id: 'lUpperArm', parent: 1,  pivot: p.lShoulder,   a: p.lShoulder,   b: p.lElbow },
+          { id: 'lForearm',  parent: 3,  pivot: p.lElbow,      a: p.lElbow,      b: p.lWrist },
+          { id: 'rUpperArm', parent: 1,  pivot: p.rShoulder,   a: p.rShoulder,   b: p.rElbow },
+          { id: 'rForearm',  parent: 5,  pivot: p.rElbow,      a: p.rElbow,      b: p.rWrist },
+          { id: 'lThigh',    parent: 0,  pivot: p.lHip,        a: p.lHip,        b: p.lKnee },
+          { id: 'lShin',  Math.min(mh - 1, Math.floor((y / h) * mh));
         for (let x = 0; x < w; x++) {
           const mx = Math.min(mw - 1, Math.floor((x / w) * mw));
           const m = maskArr[my * mw + mx]; // 0 = arka plan, 1 = karakter
