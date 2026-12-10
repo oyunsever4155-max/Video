@@ -4,113 +4,53 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>3D Tam Boy Avatar Stüdyosu</title>
-  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0d0d12;
-      color: #f4f4f5;
-      margin: 0;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    #stage-wrap {
-      width: 100%;
-      max-width: 380px;
-      aspect-ratio: 540 / 864;
-      max-height: 55vh;
-      background: #18181b;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #stage-wrap canvas {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: contain;
-      display: block;
-    }
-    .panel {
-      width: 100%;
-      max-width: 440px;
-      background: #191920;
-      padding: 14px;
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-    label { font-size: 12px; color: #a1a1aa; display: block; margin-bottom: 4px; }
-    input[type="file"], select {
-      width: 100%; padding: 10px; border-radius: 10px;
-      border: 1px solid #2e2e38; background: #24242d; color: #fff; font-size: 13px;
-    }
-    button {
-      width: 100%; padding: 11px 8px; border-radius: 10px; border: none;
-      font-weight: 600; font-size: 13px; color: #fff; cursor: pointer;
-      background: #4f46e5; transition: opacity 0.15s;
-    }
-    button:active { opacity: 0.75; }
-    button:disabled { background: #33333d; color: #71717a; cursor: not-allowed; }
-    .tab-btn { background: #272732; border: 1px solid #383846; }
-    .tab-btn.active { background: #4f46e5; border-color: #6366f1; }
-    .action-btn { background: #2d2d3a; border: 1px solid #3e3e4e; font-size: 12px; padding: 9px 6px; }
-    .action-btn.active { background: #0284c7; border-color: #38bdf8; }
-    .slider-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-    .slider-row span { width: 92px; color: #cbd5e1; }
-    .slider-row input[type="range"] { flex: 1; accent-color: #6366f1; }
-    #status {
-      font-size: 12px; color: #38bdf8; text-align: center;
-      padding: 8px; background: #111116; border-radius: 8px;
-      word-break: break-word;
-    }
-    .hidden { display: none !important; }
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0d12;color:#f4f4f5;margin:0;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+    #stage-wrap{width:100%;max-width:380px;aspect-ratio:540/864;max-height:54vh;background:#18181b;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center}
+    #stage-wrap canvas{width:100%!important;height:100%!important;object-fit:contain;display:block}
+    .panel{width:100%;max-width:440px;background:#191920;padding:14px;border-radius:16px;display:flex;flex-direction:column;gap:10px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+    label{font-size:12px;color:#a1a1aa;display:block;margin-bottom:4px}
+    input[type="file"],select{width:100%;padding:10px;border-radius:10px;border:1px solid #2e2e38;background:#24242d;color:#fff;font-size:13px}
+    button{width:100%;padding:11px 8px;border-radius:10px;border:none;font-weight:600;font-size:13px;color:#fff;cursor:pointer;background:#4f46e5}
+    button:disabled{background:#33333d;color:#71717a;cursor:not-allowed}
+    .tab-btn{background:#272732;border:1px solid #383846}.tab-btn.active{background:#4f46e5;border-color:#6366f1}
+    .action-btn{background:#2d2d3a;border:1px solid #3e3e4e;font-size:12px;padding:9px 6px}.action-btn.active{background:#0284c7;border-color:#38bdf8}
+    .slider-row{display:flex;align-items:center;gap:8px;font-size:12px}.slider-row span{width:90px;color:#cbd5e1}.slider-row input{flex:1;accent-color:#6366f1}
+    #status{font-size:12px;color:#38bdf8;text-align:center;padding:8px;background:#111116;border-radius:8px;word-break:break-word}
+    .hidden{display:none!important}
   </style>
 </head>
 <body>
-
   <div id="stage-wrap"></div>
-
   <div class="panel">
-    <div id="status">Başlatılıyor (0/4)...</div>
+    <div id="status">Başlatılıyor...</div>
+    <script>
+      window.__ST = document.getElementById('status');
+      window.__ERR = function(m){ window.__ST.style.color='#f87171'; window.__ST.textContent=m; };
+      window.onerror = function(m,s,l){ window.__ERR('Kod Hatası (Satır '+l+'): '+m); };
+      window.onunhandledrejection = function(e){ window.__ERR('Hata: '+(e.reason&&e.reason.message||e.reason)); };
+      setTimeout(function(){ if(!window.__APP_OK) window.__ERR('Ana kod çalışmadı! Kopyalarken en alt (</html>) kesilmiş olabilir.'); }, 3000);
+    </script>
 
     <div class="grid-2">
-      <div>
-        <label>1. Tam Boy 3D Karakter</label>
-        <input type="file" id="imgInput" accept="image/*" />
-      </div>
-      <div>
-        <label>2. Ses (İsteğe Bağlı)</label>
-        <input type="file" id="audioInput" accept="audio/*" />
-      </div>
+      <div><label>1. Tam Boy 3D Karakter</label><input type="file" id="imgInput" accept="image/*" /></div>
+      <div><label>2. Ses (İsteğe Bağlı)</label><input type="file" id="audioInput" accept="audio/*" /></div>
     </div>
 
     <div class="grid-2">
-      <div>
-        <label>Yüz İfadesi</label>
+      <div><label>Yüz İfadesi</label>
         <select id="expressionSelect">
-          <option value="neutral">Nötr</option>
-          <option value="happy">Mutlu</option>
-          <option value="surprised">Şaşkın</option>
-          <option value="sad">Üzgün</option>
+          <option value="neutral">Nötr</option><option value="happy">Mutlu</option>
+          <option value="surprised">Şaşkın</option><option value="sad">Üzgün</option>
         </select>
       </div>
-      <div>
-        <label>Arka Plan</label>
+      <div><label>Arka Plan</label>
         <select id="bgSelect">
-          <option value="original">Sabit Orijinal Fon</option>
-          <option value="studio">Koyu Stüdyo</option>
-          <option value="green">Yeşil Ekran</option>
-          <option value="raw">Ham (Kesmesiz)</option>
+          <option value="original">Sabit Orijinal Fon</option><option value="studio">Koyu Stüdyo</option>
+          <option value="green">Yeşil Ekran</option><option value="raw">Ham (Kesmesiz)</option>
         </select>
       </div>
     </div>
@@ -120,8 +60,7 @@
       <button id="modeManualBtn" class="tab-btn">Manuel Kontrol</button>
     </div>
 
-    <div id="manualPanel" class="hidden" style="display:flex; flex-direction:column; gap:8px; background:#14141a; padding:10px; border-radius:12px;">
-      <label style="margin:0">Hazır Aksiyonlar</label>
+    <div id="manualPanel" class="hidden" style="display:flex;flex-direction:column;gap:7px;background:#14141a;padding:10px;border-radius:12px;">
       <div class="grid-3">
         <button class="action-btn" data-act="wave">El Salla</button>
         <button class="action-btn" data-act="dance">Dans Et</button>
@@ -130,14 +69,12 @@
         <button class="action-btn" data-act="cheer">İki Kol Aç</button>
         <button class="action-btn" data-act="none" style="background:#3f2e36">Sıfırla</button>
       </div>
-
-      <label style="margin:4px 0 0">Manuel Eklem Ayarı</label>
-      <div class="slider-row"><span>Gövde Eğimi</span><input type="range" id="slSpine" min="-0.4" max="0.4" step="0.02" value="0"></div>
-      <div class="slider-row"><span>Kafa Eğimi</span><input type="range" id="slHead" min="-0.45" max="0.45" step="0.02" value="0"></div>
+      <div class="slider-row"><span>Gövde</span><input type="range" id="slSpine" min="-0.4" max="0.4" step="0.02" value="0"></div>
+      <div class="slider-row"><span>Kafa</span><input type="range" id="slHead" min="-0.45" max="0.45" step="0.02" value="0"></div>
       <div class="slider-row"><span>Sol Kol</span><input type="range" id="slLArm" min="-2.2" max="1.2" step="0.05" value="0"></div>
       <div class="slider-row"><span>Sağ Kol</span><input type="range" id="slRArm" min="-1.2" max="2.2" step="0.05" value="0"></div>
-      <div class="slider-row"><span>Dirsek Bükme</span><input type="range" id="slElbow" min="-1.4" max="1.4" step="0.05" value="0"></div>
-      <div class="slider-row"><span>Çökme (Diz)</span><input type="range" id="slSquat" min="0" max="1" step="0.02" value="0"></div>
+      <div class="slider-row"><span>Dirsek</span><input type="range" id="slElbow" min="-1.4" max="1.4" step="0.05" value="0"></div>
+      <div class="slider-row"><span>Çökme</span><input type="range" id="slSquat" min="0" max="1" step="0.02" value="0"></div>
     </div>
 
     <div class="grid-3">
@@ -148,321 +85,544 @@
   </div>
 
   <script type="module">
-    const statusEl = document.getElementById('status');
-    const stageWrap = document.getElementById('stage-wrap');
-    const imgInput = document.getElementById('imgInput');
-    const audioInput = document.getElementById('audioInput');
-    const expressionSelect = document.getElementById('expressionSelect');
-    const bgSelect = document.getElementById('bgSelect');
-    const modeAutoBtn = document.getElementById('modeAutoBtn');
-    const modeManualBtn = document.getElementById('modeManualBtn');
-    const manualPanel = document.getElementById('manualPanel');
-    const playBtn = document.getElementById('playBtn');
-    const recBtn = document.getElementById('recBtn');
-    const exportBtn = document.getElementById('exportBtn');
+    window.__APP_OK = true;
+    const $ = id => document.getElementById(id);
+    const statusEl = $('status'), stageWrap = $('stage-wrap');
+    let faceLM = null, poseLM = null, modelsReady = false, pendingFile = null, rig = null;
 
-    // Herhangi bir beklenmedik hatayı anında ekranda göster
-    window.addEventListener('error', (e) => {
-      statusEl.style.color = '#f87171';
-      statusEl.textContent = 'Hata: ' + (e.message || e.error);
-    });
-    window.addEventListener('unhandledrejection', (e) => {
-      statusEl.style.color = '#f87171';
-      statusEl.textContent = 'Hata: ' + (e.reason?.message || e.reason);
-    });
+    function loadScript(urls) {
+      return new Promise((res, rej) => {
+        const tryIdx = i => {
+          if (i >= urls.length) return rej(new Error('Kütüphane indirilemedi: ' + urls[0]));
+          const s = document.createElement('script');
+          s.src = urls[i];
+          s.onload = () => res();
+          s.onerror = () => tryIdx(i + 1);
+          document.head.appendChild(s);
+        };
+        tryIdx(0);
+      });
+    }
 
-    // Global durumlar
-    let PIXI = null;
-    let faceLandmarker = null;
-    let poseLandmarker = null;
-    let modelsReady = false;
-    let pendingImageFile = null;
-    let rig = null;
-
-    // ---------------- SES ANALİZİ ----------------
     class AudioLipSync {
-      constructor() {
-        this.audioCtx = null; this.audioBuffer = null;
-        this.source = null; this.analyser = null; this.freqData = null;
-        this.isPlaying = false;
+      constructor() { this.ctx = null; this.buf = null; this.src = null; this.ana = null; this.fd = null; this.playing = false; }
+      _ctx() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
+      async load(file) { this._ctx(); this.buf = await this.ctx.decodeAudioData(await file.arrayBuffer()); }
+      play(onEnd) {
+        if (!this.buf) return; this._ctx(); this.stop();
+        this.src = this.ctx.createBufferSource(); this.src.buffer = this.buf;
+        this.ana = this.ctx.createAnalyser(); this.ana.fftSize = 256; this.ana.smoothingTimeConstant = 0.4;
+        this.fd = new Uint8Array(this.ana.frequencyBinCount);
+        this.src.connect(this.ana); this.ana.connect(this.ctx.destination);
+        this.src.onended = () => { this.playing = false; if (onEnd) onEnd(); };
+        this.src.start(0); this.playing = true;
       }
-      _ensureCtx() {
-        if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      stop() { if (this.src) { try { this.src.stop(); } catch {} this.src.disconnect(); this.src = null; } this.playing = false; }
+      liveMouth() {
+        if (!this.playing || !this.ana) return { open: 0, wide: 0 };
+        this.ana.getByteFrequencyData(this.fd);
+        let l = 0, h = 0; for (let i = 1; i < 12; i++) l += this.fd[i]; for (let i = 12; i < 35; i++) h += this.fd[i];
+        const open = Math.min(1, (l / (11 * 255)) * 2.4);
+        return { open: open < 0.08 ? 0 : open, wide: Math.min(1, (h / (23 * 255)) * 2.8) };
       }
-      async loadFile(file) {
-        this._ensureCtx();
-        this.audioBuffer = await this.audioCtx.decodeAudioData(await file.arrayBuffer());
-      }
-      playLive(onEnded) {
-        if (!this.audioBuffer) return;
-        this._ensureCtx(); this.stop();
-        this.source = this.audioCtx.createBufferSource();
-        this.source.buffer = this.audioBuffer;
-        this.analyser = this.audioCtx.createAnalyser();
-        this.analyser.fftSize = 256; this.analyser.smoothingTimeConstant = 0.4;
-        this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
-        this.source.connect(this.analyser);
-        this.analyser.connect(this.audioCtx.destination);
-        this.source.onended = () => { this.isPlaying = false; if (onEnded) onEnded(); };
-        this.source.start(0); this.isPlaying = true;
-      }
-      stop() {
-        if (this.source) { try { this.source.stop(); } catch {} this.source.disconnect(); this.source = null; }
-        this.isPlaying = false;
-      }
-      getLiveMouth() {
-        if (!this.isPlaying || !this.analyser) return { open: 0, wide: 0 };
-        this.analyser.getByteFrequencyData(this.freqData);
-        let low = 0, high = 0;
-        for (let i = 1; i < 12; i++) low += this.freqData[i];
-        for (let i = 12; i < 35; i++) high += this.freqData[i];
-        const open = Math.min(1, (low / (11 * 255)) * 2.4);
-        return { open: open < 0.08 ? 0 : open, wide: Math.min(1, (high / (23 * 255)) * 2.8) };
-      }
-      getMouthAtTime(t) {
-        if (!this.audioBuffer) return { open: 0, wide: 0 };
-        const sr = this.audioBuffer.sampleRate, data = this.audioBuffer.getChannelData(0);
-        const center = Math.floor(t * sr), win = Math.floor(sr * 0.03);
-        const s = Math.max(0, center - win), e = Math.min(data.length, center + win);
-        let sumSq = 0, zc = 0;
-        for (let i = s + 1; i < e; i++) {
-          sumSq += data[i] * data[i];
-          if ((data[i] >= 0 && data[i - 1] < 0) || (data[i] < 0 && data[i - 1] >= 0)) zc++;
-        }
-        const rms = Math.sqrt(sumSq / Math.max(1, e - s));
-        const open = Math.min(1, rms * 4.5);
-        return { open: open < 0.06 ? 0 : open, wide: Math.min(1, (zc / Math.max(1, e - s)) * 6.0) };
+      mouthAt(t) {
+        if (!this.buf) return { open: 0, wide: 0 };
+        const sr = this.buf.sampleRate, d = this.buf.getChannelData(0), c = Math.floor(t * sr), w = Math.floor(sr * 0.03);
+        const s = Math.max(0, c - w), e = Math.min(d.length, c + w);
+        let sq = 0, zc = 0;
+        for (let i = s + 1; i < e; i++) { sq += d[i] * d[i]; if ((d[i] >= 0 && d[i - 1] < 0) || (d[i] < 0 && d[i - 1] >= 0)) zc++; }
+        const open = Math.min(1, Math.sqrt(sq / Math.max(1, e - s)) * 4.5);
+        return { open: open < 0.06 ? 0 : open, wide: Math.min(1, (zc / Math.max(1, e - s)) * 6) };
       }
     }
     const audioSync = new AudioLipSync();
 
-    // ---------------- YARDIMCI MATEMATİK ----------------
-    function distToSegment(px, py, ax, ay, bx, by) {
-      const dx = bx - ax, dy = by - ay;
-      const len2 = dx * dx + dy * dy;
-      if (len2 < 1e-4) return Math.hypot(px - ax, py - ay);
-      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+    const distSeg = (px, py, ax, ay, bx, by) => {
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-4) return Math.hypot(px - ax, py - ay);
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
       return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    };
+    const mulM = (a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+    const boneM = (px, py, ang, dx = 0, dy = 0) => { const c = Math.cos(ang), s = Math.sin(ang); return [c, s, -s, c, px+dx-(px*c-py*s), py+dy-(px*s+py*c)]; };
+
+    async function resizeImg(file) {
+      const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+      const sc = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
     }
 
-    function mulMat(m1, m2) {
-      return [
-        m1[0] * m2[0] + m1[2] * m2[1],
-        m1[1] * m2[0] + m1[3] * m2[1],
-        m1[0] * m2[2] + m1[2] * m2[3],
-        m1[1] * m2[2] + m1[3] * m2[3],
-        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
-        m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
-      ];
-    }
-
-    function makeBoneMat(px, py, angle, dx = 0, dy = 0) {
-      const c = Math.cos(angle), s = Math.sin(angle);
-      return [c, s, -s, c, px + dx - (px * c - py * s), py + dy - (px * s + py * c)];
-    }
-
-    // ---------------- GÖRÜNTÜ ANALİZİ ----------------
-    async function loadAndResizeImage(file) {
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      await img.decode();
-      const maxDim = 960;
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * scale);
-      c.height = Math.round(img.naturalHeight * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return c;
-    }
-
-    function buildLayersFromCanvas(srcCanvas, maskObj) {
-      const w = srcCanvas.width, h = srcCanvas.height;
-      const px = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
-
-      let transparentCount = 0;
-      for (let i = 3; i < px.length; i += 64) if (px[i] < 200) transparentCount++;
-      const alreadyTransparent = transparentCount > (px.length / 64) * 0.1;
-
-      const fgCanvas = document.createElement('canvas');
-      fgCanvas.width = w; fgCanvas.height = h;
-      const fgCtx = fgCanvas.getContext('2d');
-
-      const bgCanvas = document.createElement('canvas');
-      bgCanvas.width = w; bgCanvas.height = h;
-      const bgCtx = bgCanvas.getContext('2d');
-
-      if (alreadyTransparent || !maskObj) {
-        fgCtx.drawImage(srcCanvas, 0, 0);
-        bgCtx.fillStyle = '#181822';
-        bgCtx.fillRect(0, 0, w, h);
-        return { fgCanvas, bgCanvas, rawCanvas: srcCanvas };
+    function buildLayers(src, maskObj) {
+      const w = src.width, h = src.height, px = src.getContext('2d').getImageData(0, 0, w, h).data;
+      let tr = 0; for (let i = 3; i < px.length; i += 64) if (px[i] < 200) tr++;
+      const fg = document.createElement('canvas'); fg.width = w; fg.height = h; const fCtx = fg.getContext('2d');
+      const bg = document.createElement('canvas'); bg.width = w; bg.height = h; const bCtx = bg.getContext('2d');
+      if (tr > (px.length / 64) * 0.1 || !maskObj) {
+        fCtx.drawImage(src, 0, 0); bCtx.fillStyle = '#181822'; bCtx.fillRect(0, 0, w, h);
+        return { fg, bg, raw: src };
       }
-
-      const maskArr = maskObj.getAsFloat32Array();
-      const mw = maskObj.width, mh = maskObj.height;
-      const fgData = fgCtx.createImageData(w, h);
-      const bgOnlyData = bgCtx.createImageData(w, h);
-
+      const mArr = maskObj.getAsFloat32Array(), mw = maskObj.width, mh = maskObj.height;
+      const fD = fCtx.createImageData(w, h), bD = bCtx.createImageData(w, h);
       for (let y = 0; y < h; y++) {
         const my = Math.min(mh - 1, Math.floor((y / h) * mh));
         for (let x = 0; x < w; x++) {
-          const mx = Math.min(mw - 1, Math.floor((x / w) * mw));
-          const m = maskArr[my * mw + mx];
-          const idx = (y * w + x) * 4;
-          const alpha = Math.max(0, Math.min(1, (m - 0.22) / 0.45));
-
-          fgData.data[idx] = px[idx];
-          fgData.data[idx + 1] = px[idx + 1];
-          fgData.data[idx + 2] = px[idx + 2];
-          fgData.data[idx + 3] = Math.round(alpha * 255);
-
-          bgOnlyData.data[idx] = px[idx];
-          bgOnlyData.data[idx + 1] = px[idx + 1];
-          bgOnlyData.data[idx + 2] = px[idx + 2];
-          bgOnlyData.data[idx + 3] = m < 0.35 ? 255 : 0;
+          const m = mArr[my * mw + Math.min(mw - 1, Math.floor((x / w) * mw))], idx = (y * w + x) * 4;
+          fD.data[idx] = px[idx]; fD.data[idx+1] = px[idx+1]; fD.data[idx+2] = px[idx+2];
+          fD.data[idx+3] = Math.round(Math.max(0, Math.min(1, (m - 0.22) / 0.45)) * 255);
+          bD.data[idx] = px[idx]; bD.data[idx+1] = px[idx+1]; bD.data[idx+2] = px[idx+2];
+          bD.data[idx+3] = m < 0.35 ? 255 : 0;
         }
       }
-      fgCtx.putImageData(fgData, 0, 0);
-
-      const tempBg = document.createElement('canvas');
-      tempBg.width = w; tempBg.height = h;
-      tempBg.getContext('2d').putImageData(bgOnlyData, 0, 0);
-
-      const tiny = document.createElement('canvas');
-      tiny.width = 24; tiny.height = 36;
-      const tCtx = tiny.getContext('2d');
-      tCtx.fillStyle = '#22222c';
-      tCtx.fillRect(0, 0, 24, 36);
-      tCtx.drawImage(tempBg, 0, 0, 24, 36);
-
-      bgCtx.drawImage(tiny, 0, 0, w, h);
-      bgCtx.drawImage(tempBg, 0, 0);
-
-      return { fgCanvas, bgCanvas, rawCanvas: srcCanvas };
+      fCtx.putImageData(fD, 0, 0);
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; tmp.getContext('2d').putImageData(bD, 0, 0);
+      const tiny = document.createElement('canvas'); tiny.width = 24; tiny.height = 36;
+      const tCtx = tiny.getContext('2d'); tCtx.fillStyle = '#22222c'; tCtx.fillRect(0, 0, 24, 36); tCtx.drawImage(tmp, 0, 0, 24, 36);
+      bCtx.drawImage(tiny, 0, 0, w, h); bCtx.drawImage(tmp, 0, 0);
+      return { fg, bg, raw: src };
     }
 
-    function analyzeCharacter(canvasEl) {
-      const w = canvasEl.width, h = canvasEl.height;
-      const toPx = (pt) => ({ x: pt.x * w, y: pt.y * h });
+    function analyzeChar(c) {
+      const w = c.width, h = c.height, pt = p => ({ x: p.x * w, y: p.y * h });
+      const fr = faceLM.detect(c), pr = poseLM.detect(c);
+      const f = fr.faceLandmarks?.[0], p = pr.landmarks?.[0], mask = pr.segmentationMasks?.[0];
+      if (!f && !p) { if (mask) mask.close(); throw new Error('Yüz veya vücut bulunamadı!'); }
 
-      const faceRes = faceLandmarker.detect(canvasEl);
-      const poseRes = poseLandmarker.detect(canvasEl);
-      const f = faceRes.faceLandmarks?.[0] || null;
-      const p = poseRes.landmarks?.[0] || null;
-      const mask = poseRes.segmentationMasks?.[0] || null;
+      const nose = p ? pt(p[0]) : pt(f[1]);
+      const lS = p ? pt(p[11]) : { x: nose.x + w * 0.14, y: nose.y + h * 0.14 };
+      const rS = p ? pt(p[12]) : { x: nose.x - w * 0.14, y: nose.y + h * 0.14 };
+      const sMid = { x: (lS.x + rS.x) / 2, y: (lS.y + rS.y) / 2 };
+      const sw = Math.max(w * 0.12, Math.hypot(lS.x - rS.x, lS.y - rS.y));
+      const lE = p ? pt(p[13]) : { x: lS.x + sw * 0.45, y: lS.y + sw * 1.1 }, rE = p ? pt(p[14]) : { x: rS.x - sw * 0.45, y: rS.y + sw * 1.1 };
+      const lW = p ? pt(p[15]) : { x: lE.x + sw * 0.25, y: lE.y + sw }, rW = p ? pt(p[16]) : { x: rE.x - sw * 0.25, y: rE.y + sw };
+      const lH = p ? pt(p[23]) : { x: sMid.x + sw * 0.35, y: sMid.y + sw * 2.1 }, rH = p ? pt(p[24]) : { x: sMid.x - sw * 0.35, y: sMid.y + sw * 2.1 };
+      const hMid = { x: (lH.x + rH.x) / 2, y: (lH.y + rH.y) / 2 };
+      const lK = p ? pt(p[25]) : { x: lH.x, y: lH.y + sw * 1.5 }, rK = p ? pt(p[26]) : { x: rH.x, y: rH.y + sw * 1.5 };
+      const lA = p ? pt(p[27]) : { x: lK.x, y: Math.min(h * 0.95, lK.y + sw * 1.5) }, rA = p ? pt(p[28]) : { x: rK.x, y: Math.min(h * 0.95, rK.y + sw * 1.5) };
 
-      if (!f && !p) {
-        if (mask) mask.close();
-        throw new Error('Karakterin yüzü veya vücudu algılanamadı. Lütfen daha net bir görsel seçin.');
-      }
-
-      const nose = p ? toPx(p[0]) : (f ? toPx(f[1]) : { x: w * 0.5, y: h * 0.18 });
-      const lShoulder = p ? toPx(p[11]) : { x: nose.x + w * 0.14, y: nose.y + h * 0.14 };
-      const rShoulder = p ? toPx(p[12]) : { x: nose.x - w * 0.14, y: nose.y + h * 0.14 };
-      const shoulderMid = { x: (lShoulder.x + rShoulder.x) / 2, y: (lShoulder.y + rShoulder.y) / 2 };
-      const sw = Math.max(w * 0.12, Math.hypot(lShoulder.x - rShoulder.x, lShoulder.y - rShoulder.y));
-
-      const lElbow = p ? toPx(p[13]) : { x: lShoulder.x + sw * 0.45, y: lShoulder.y + sw * 1.1 };
-      const rElbow = p ? toPx(p[14]) : { x: rShoulder.x - sw * 0.45, y: rShoulder.y + sw * 1.1 };
-      const lWrist = p ? toPx(p[15]) : { x: lElbow.x + sw * 0.25, y: lElbow.y + sw * 1.0 };
-      const rWrist = p ? toPx(p[16]) : { x: rElbow.x - sw * 0.25, y: rElbow.y + sw * 1.0 };
-
-      const lHip = p ? toPx(p[23]) : { x: shoulderMid.x + sw * 0.35, y: shoulderMid.y + sw * 2.1 };
-      const rHip = p ? toPx(p[24]) : { x: shoulderMid.x - sw * 0.35, y: shoulderMid.y + sw * 2.1 };
-      const hipMid = { x: (lHip.x + rHip.x) / 2, y: (lHip.y + rHip.y) / 2 };
-
-      const lKnee = p ? toPx(p[25]) : { x: lHip.x + sw * 0.05, y: lHip.y + sw * 1.5 };
-      const rKnee = p ? toPx(p[26]) : { x: rHip.x - sw * 0.05, y: rHip.y + sw * 1.5 };
-      const lAnkle = p ? toPx(p[27]) : { x: lKnee.x, y: Math.min(h * 0.95, lKnee.y + sw * 1.5) };
-      const rAnkle = p ? toPx(p[28]) : { x: rKnee.x, y: Math.min(h * 0.95, rKnee.y + sw * 1.5) };
-
-      let face = null;
+      let face;
       if (f) {
         const fw = Math.hypot((f[454].x - f[234].x) * w, (f[454].y - f[234].y) * h);
-        face = {
-          fw,
-          leftEye: { upper: toPx(f[159]), lower: toPx(f[145]) },
-          rightEye: { upper: toPx(f[386]), lower: toPx(f[374]) },
-          leftBrow: toPx(f[105]), rightBrow: toPx(f[334]),
-          upperLip: toPx(f[13]), lowerLip: toPx(f[14]),
-          mouthLeft: toPx(f[61]), mouthRight: toPx(f[291]),
-          chin: toPx(f[152])
-        };
+        face = { fw, le: { u: pt(f[159]), l: pt(f[145]) }, re: { u: pt(f[386]), l: pt(f[374]) }, lb: pt(f[105]), rb: pt(f[334]), ul: pt(f[13]), ll: pt(f[14]), ml: pt(f[61]), mr: pt(f[291]), ch: pt(f[152]) };
       } else {
         const fw = sw * 0.72;
-        face = {
-          fw,
-          leftEye: { upper: { x: nose.x - fw * 0.2, y: nose.y - fw * 0.14 }, lower: { x: nose.x - fw * 0.2, y: nose.y - fw * 0.06 } },
-          rightEye: { upper: { x: nose.x + fw * 0.2, y: nose.y - fw * 0.14 }, lower: { x: nose.x + fw * 0.2, y: nose.y - fw * 0.06 } },
-          leftBrow: { x: nose.x - fw * 0.2, y: nose.y - fw * 0.24 },
-          rightBrow: { x: nose.x + fw * 0.2, y: nose.y - fw * 0.24 },
-          upperLip: { x: nose.x, y: nose.y + fw * 0.17 },
-          lowerLip: { x: nose.x, y: nose.y + fw * 0.23 },
-          mouthLeft: { x: nose.x - fw * 0.16, y: nose.y + fw * 0.2 },
-          mouthRight: { x: nose.x + fw * 0.16, y: nose.y + fw * 0.2 },
-          chin: { x: nose.x, y: nose.y + fw * 0.4 }
-        };
+        face = { fw, le: { u: { x: nose.x-fw*.2, y: nose.y-fw*.14 }, l: { x: nose.x-fw*.2, y: nose.y-fw*.06 } }, re: { u: { x: nose.x+fw*.2, y: nose.y-fw*.14 }, l: { x: nose.x+fw*.2, y: nose.y-fw*.06 } }, lb: { x: nose.x-fw*.2, y: nose.y-fw*.24 }, rb: { x: nose.x+fw*.2, y: nose.y-fw*.24 }, ul: { x: nose.x, y: nose.y+fw*.17 }, ll: { x: nose.x, y: nose.y+fw*.23 }, ml: { x: nose.x-fw*.16, y: nose.y+fw*.2 }, mr: { x: nose.x+fw*.16, y: nose.y+fw*.2 }, ch: { x: nose.x, y: nose.y+fw*.4 } };
       }
-
-      const layers = buildLayersFromCanvas(canvasEl, mask);
+      const layers = buildLayers(c, mask);
       if (mask) mask.close();
-
-      return {
-        width: w, height: h, sw, layers, face,
-        pose: { nose, lShoulder, rShoulder, shoulderMid, lElbow, rElbow, lWrist, rWrist, lHip, rHip, hipMid, lKnee, rKnee, lAnkle, rAnkle }
-      };
+      return { width: w, height: h, sw, layers, face, pose: { nose, lS, rS, sMid, lE, rE, lW, rW, lH, rH, hMid, lK, rK, lA, rA } };
     }
 
-    // ---------------- 11 KEMİKLİ TAM BOY RİG ----------------
-    class FullBodyRigEngine {
-      constructor(w = 540, h = 864) {
-        this.width = w; this.height = h;
+    class FullBodyRig {
+      constructor() {
+        this.w = 540; this.h = 864;
         this.app = new PIXI.Application();
-        this.stageBox = new PIXI.Container();
-        this.bgSprite = null;
+        this.box = new PIXI.Container();
         this.bgSolid = new PIXI.Graphics();
-        this.plane = null;
         this.mouthGfx = new PIXI.Graphics();
-        this.basePos = null;
-        this.vertexWeights = null;
-        this.bones = [];
-        this.data = null;
-
-        this.expression = expressionSelect.value;
-        this.bgMode = bgSelect.value;
-        this.controlMode = 'auto';
-        this.manualAction = 'none';
-        this.manualParams = { spine: 0, head: 0, lArm: 0, rArm: 0, elbow: 0, squat: 0 };
-
-        this.smoothOpen = 0; this.smoothWide = 0;
-        this.curPose = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lThigh: 0, lShin: 0, rThigh: 0, rShin: 0 };
+        this.bgSprite = null; this.plane = null; this.base = null; this.weights = null; this.bones = []; this.data = null;
+        this.expression = $('expressionSelect').value; this.bgMode = $('bgSelect').value;
+        this.mode = 'auto'; this.action = 'none';
+        this.mp = { spine: 0, head: 0, lArm: 0, rArm: 0, elbow: 0, squat: 0 };
+        this.sOpen = 0; this.sWide = 0;
+        this.cp = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lTh: 0, lSh: 0, rTh: 0, rSh: 0 };
       }
-
       async init(mount) {
-        await this.app.init({
-          width: this.width, height: this.height,
-          background: '#121218', preserveDrawingBuffer: true, antialias: true
-        });
+        await this.app.init({ width: this.w, height: this.h, background: '#121218', preserveDrawingBuffer: true, antialias: true });
         mount.appendChild(this.app.canvas);
-        this.app.stage.addChild(this.bgSolid, this.stageBox);
-        this.applyBackgroundMode();
+        this.app.stage.addChild(this.bgSolid, this.box);
+        this.applyBg();
       }
-
-      setupCharacter(charData) {
-        this.data = charData;
-        const p = charData.pose, sw = charData.sw;
-
+      setup(d) {
+        this.data = d; const p = d.pose, sw = d.sw;
         this.bones = [
-          { id: 'hips',      parent: -1, pivot: p.hipMid,      a: p.lHip,        b: p.rHip },
-          { id: 'spine',     parent: 0,  pivot: p.hipMid,      a: p.hipMid,      b: p.shoulderMid },
-          { id: 'head',      parent: 1,  pivot: p.shoulderMid, a: p.shoulderMid, b: { x: p.nose.x, y: p.nose.y - sw * 0.7 } },
-          { id: 'lUpperArm', parent: 1,  pivot: p.lShoulder,   a: p.lShoulder,   b: p.lElbow },
-          { id: 'lForearm',  parent: 3,  pivot: p.lElbow,      a: p.lElbow,      b: p.lWrist },
-          { id: 'rUpperArm', parent: 1,  pivot: p.rShoulder,   a: p.rShoulder,   b: p.rElbow },
-          { id: 'rForearm',  parent: 5,  pivot: p.rElbow,      a: p.rElbow,      b: p.rWrist },
-          { id: 'lThigh',    parent: 0,  pivot: p.lHip,        a: p.lHip,        b: p.lKnee },
-          { id: 'lShin',  Math.min(mh - 1, Math.floor((y / h) * mh));
+          { par: -1, piv: p.hMid, a: p.lH, b: p.rH }, { par: 0, piv: p.hMid, a: p.hMid, b: p.sMid },
+          { par: 1, piv: p.sMid, a: p.sMid, b: { x: p.nose.x, y: p.nose.y - sw * 0.7 } },
+          { par: 1, piv: p.lS, a: p.lS, b: p.lE }, { par: 3, piv: p.lE, a: p.lE, b: p.lW },
+          { par: 1, piv: p.rS, a: p.rS, b: p.rE }, { par: 5, piv: p.rE, a: p.rE, b: p.rW },
+          { par: 0, piv: p.lH, a: p.lH, b: p.lK }, { par: 7, piv: p.lK, a: p.lK, b: p.lA },
+          { par: 0, piv: p.rH, a: p.rH, b: p.rK }, { par: 9, piv: p.rK, a: p.rK, b: p.rA }
+        ];
+        this.rebuild();
+      }
+      rebuild() {
+        if (!this.data) return;
+        this.box.removeChildren();
+        const cTex = PIXI.Texture.from(this.bgMode === 'raw' ? this.data.layers.raw : this.data.layers.fg);
+        this.bgSprite = new PIXI.Sprite(PIXI.Texture.from(this.data.layers.bg));
+        this.plane = new PIXI.MeshPlane({ texture: cTex, verticesX: 50, verticesY: 50 });
+        this.base = new Float32Array(this.plane.geometry.getAttribute('aPosition').buffer.data);
+        const vc = this.base.length / 2, bc = this.bones.length;
+        this.weights = new Float32Array(vc * bc);
+        for (let v = 0; v < vc; v++) {
+          let sum = 0, vx = this.base[v * 2], vy = this.base[v * 2 + 1];
+          for (let b = 0; b < bc; b++) {
+            const w = 1 / (Math.pow(distSeg(vx, vy, this.bones[b].a.x, this.bones[b].a.y, this.bones[b].b.x, this.bones[b].b.y), 3) + 120);
+            this.weights[v * bc + b] = w; sum += w;
+          }
+          for (let b = 0; b < bc; b++) this.weights[v * bc + b] /= sum;
+        }
+        const sc = Math.min(this.w / this.data.width, this.h / this.data.height);
+        this.box.scale.set(sc); this.box.x = (this.w - this.data.width * sc) / 2; this.box.y = (this.h - this.data.height * sc) / 2;
+        this.box.addChild(this.bgSprite, this.plane, this.mouthGfx);
+        this.applyBg();
+      }
+      applyBg() {
+        this.bgSolid.clear();
+        if (this.bgSprite) this.bgSprite.visible = (this.bgMode === 'original');
+        if (this.bgMode === 'studio') {
+          this.bgSolid.rect(0, 0, this.w, this.h).fill(0x1a1c26);
+          this.bgSolid.ellipse(this.w / 2, this.h * 0.88, this.w * 0.35, 36).fill({ color: 0x090a0f, alpha: 0.65 });
+        } else if (this.bgMode === 'green') this.bgSolid.rect(0, 0, this.w, this.h).fill(0x00b140);
+        else this.bgSolid.rect(0, 0, this.w, this.h).fill(0x111116);
+      }
+      _def(d, cx, cy, r, dx, dy, f = null) {
+        const r2 = r * r;
+        for (let i = 0; i < d.length; i += 2) {
+          const vx = this.base[i], vy = this.base[i + 1];
+          if ((f === 'b' && vy < cy) || (f === 'a' && vy > cy)) continue;
+          const d2 = (vx - cx) ** 2 + (vy - cy) ** 2;
+          if (d2 < r2) { const t = 1 - Math.sqrt(d2) / r, w = t * t * (3 - 2 * t); d[i] += dx * w; d[i + 1] += dy * w; }
+        }
+      }
+      update(t, tOpen, tWide) {
+        if (!this.plane || !this.data) return;
+        const fc = this.data.face, fw = fc.fw, sw = this.data.sw;
+        const buf = this.plane.geometry.getAttribute('aPosition').buffer, d = buf.data;
+        d.set(this.base);
+        this.sOpen += (tOpen - this.sOpen) * 0.45; this.sWide += (tWide - this.sWide) * 0.35;
+
+        const tg = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lTh: 0, lSh: 0, rTh: 0, rSh: 0 };
+        const br = Math.sin(t * 2.2);
+        if (this.mode === 'auto') {
+          const tk = this.sOpen;
+          tg.hipY = Math.abs(br) * sw * 0.03 + tk * Math.sin(t * 6) * sw * 0.03;
+          tg.hipX = Math.sin(t * 1.1) * sw * 0.04;
+          tg.spine = Math.sin(t * 1.1) * 0.045 + tk * Math.sin(t * 3.5) * 0.05;
+          tg.head = Math.sin(t * 0.9) * 0.06 + tk * Math.cos(t * 5.2) * 0.06;
+          tg.lArm = -0.05 + br * 0.03 - tk * (0.22 + Math.sin(t * 3.8) * 0.14); tg.lFore = -0.15 - tk * (0.45 + Math.cos(t * 4.2) * 0.2);
+          tg.rArm = 0.05 - br * 0.03 + tk * (0.22 + Math.cos(t * 3.3) * 0.14);  tg.rFore = 0.15 + tk * (0.45 + Math.sin(t * 4.0) * 0.2);
+          if (this.expression === 'sad') { tg.spine += 0.06; tg.head += 0.12; tg.hipY += sw * 0.04; }
+        } else {
+          const m = this.mp; tg.spine = m.spine; tg.head = m.head; tg.lArm = m.lArm; tg.rArm = m.rArm; tg.lFore = -m.elbow; tg.rFore = m.elbow;
+          if (m.squat > 0) { tg.hipY += m.squat * sw * 0.35; tg.lTh = -m.squat * 0.42; tg.lSh = m.squat * 0.84; tg.rTh = m.squat * 0.42; tg.rSh = -m.squat * 0.84; }
+          if (this.action === 'wave') { tg.rArm = 1.95; tg.rFore = -0.35 + Math.sin(t * 8.5) * 0.45; tg.spine = -0.06; tg.head = -0.08 + Math.sin(t * 4) * 0.04; }
+          else if (this.action === 'dance') {
+            const bt = Math.sin(t * 6), bn = Math.abs(bt);
+            tg.hipY += bn * sw * 0.22; tg.hipX += bt * sw * 0.14; tg.spine += bt * 0.12; tg.head -= bt * 0.12;
+            tg.lArm = -0.6 + bt * 0.45; tg.lFore = -0.7 - bn * 0.4; tg.rArm = 0.6 + bt * 0.45; tg.rFore = 0.7 + bn *<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Tam Boy Avatar Stüdyosu</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0d12;color:#f4f4f5;margin:0;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+    #stage-wrap{width:100%;max-width:380px;aspect-ratio:540/864;max-height:54vh;background:#18181b;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center}
+    #stage-wrap canvas{width:100%!important;height:100%!important;object-fit:contain;display:block}
+    .panel{width:100%;max-width:440px;background:#191920;padding:14px;border-radius:16px;display:flex;flex-direction:column;gap:10px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+    label{font-size:12px;color:#a1a1aa;display:block;margin-bottom:4px}
+    input[type="file"],select{width:100%;padding:10px;border-radius:10px;border:1px solid #2e2e38;background:#24242d;color:#fff;font-size:13px}
+    button{width:100%;padding:11px 8px;border-radius:10px;border:none;font-weight:600;font-size:13px;color:#fff;cursor:pointer;background:#4f46e5}
+    button:disabled{background:#33333d;color:#71717a;cursor:not-allowed}
+    .tab-btn{background:#272732;border:1px solid #383846}.tab-btn.active{background:#4f46e5;border-color:#6366f1}
+    .action-btn{background:#2d2d3a;border:1px solid #3e3e4e;font-size:12px;padding:9px 6px}.action-btn.active{background:#0284c7;border-color:#38bdf8}
+    .slider-row{display:flex;align-items:center;gap:8px;font-size:12px}.slider-row span{width:90px;color:#cbd5e1}.slider-row input{flex:1;accent-color:#6366f1}
+    #status{font-size:12px;color:#38bdf8;text-align:center;padding:8px;background:#111116;border-radius:8px;word-break:break-word}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <div id="stage-wrap"></div>
+  <div class="panel">
+    <div id="status">Başlatılıyor...</div>
+    <script>
+      window.__ST = document.getElementById('status');
+      window.__ERR = function(m){ window.__ST.style.color='#f87171'; window.__ST.textContent=m; };
+      window.onerror = function(m,s,l){ window.__ERR('Kod Hatası (Satır '+l+'): '+m); };
+      window.onunhandledrejection = function(e){ window.__ERR('Hata: '+(e.reason&&e.reason.message||e.reason)); };
+      setTimeout(function(){ if(!window.__APP_OK) window.__ERR('Ana kod çalışmadı! Kopyalarken en alt (</html>) kesilmiş olabilir.'); }, 3000);
+    </script>
+
+    <div class="grid-2">
+      <div><label>1. Tam Boy 3D Karakter</label><input type="file" id="imgInput" accept="image/*" /></div>
+      <div><label>2. Ses (İsteğe Bağlı)</label><input type="file" id="audioInput" accept="audio/*" /></div>
+    </div>
+
+    <div class="grid-2">
+      <div><label>Yüz İfadesi</label>
+        <select id="expressionSelect">
+          <option value="neutral">Nötr</option><option value="happy">Mutlu</option>
+          <option value="surprised">Şaşkın</option><option value="sad">Üzgün</option>
+        </select>
+      </div>
+      <div><label>Arka Plan</label>
+        <select id="bgSelect">
+          <option value="original">Sabit Orijinal Fon</option><option value="studio">Koyu Stüdyo</option>
+          <option value="green">Yeşil Ekran</option><option value="raw">Ham (Kesmesiz)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <button id="modeAutoBtn" class="tab-btn active">Otomatik Hareket</button>
+      <button id="modeManualBtn" class="tab-btn">Manuel Kontrol</button>
+    </div>
+
+    <div id="manualPanel" class="hidden" style="display:flex;flex-direction:column;gap:7px;background:#14141a;padding:10px;border-radius:12px;">
+      <div class="grid-3">
+        <button class="action-btn" data-act="wave">El Salla</button>
+        <button class="action-btn" data-act="dance">Dans Et</button>
+        <button class="action-btn" data-act="jump">Zıpla</button>
+        <button class="action-btn" data-act="bow">Selam Ver</button>
+        <button class="action-btn" data-act="cheer">İki Kol Aç</button>
+        <button class="action-btn" data-act="none" style="background:#3f2e36">Sıfırla</button>
+      </div>
+      <div class="slider-row"><span>Gövde</span><input type="range" id="slSpine" min="-0.4" max="0.4" step="0.02" value="0"></div>
+      <div class="slider-row"><span>Kafa</span><input type="range" id="slHead" min="-0.45" max="0.45" step="0.02" value="0"></div>
+      <div class="slider-row"><span>Sol Kol</span><input type="range" id="slLArm" min="-2.2" max="1.2" step="0.05" value="0"></div>
+      <div class="slider-row"><span>Sağ Kol</span><input type="range" id="slRArm" min="-1.2" max="2.2" step="0.05" value="0"></div>
+      <div class="slider-row"><span>Dirsek</span><input type="range" id="slElbow" min="-1.4" max="1.4" step="0.05" value="0"></div>
+      <div class="slider-row"><span>Çökme</span><input type="range" id="slSquat" min="0" max="1" step="0.02" value="0"></div>
+    </div>
+
+    <div class="grid-3">
+      <button id="playBtn" disabled>Ses Çal</button>
+      <button id="recBtn" disabled style="background:#dc2626">Canlı Kayıt</button>
+      <button id="exportBtn" disabled style="background:#059669">MP4 İndir</button>
+    </div>
+  </div>
+
+  <script type="module">
+    window.__APP_OK = true;
+    const $ = id => document.getElementById(id);
+    const statusEl = $('status'), stageWrap = $('stage-wrap');
+    let faceLM = null, poseLM = null, modelsReady = false, pendingFile = null, rig = null;
+
+    function loadScript(urls) {
+      return new Promise((res, rej) => {
+        const tryIdx = i => {
+          if (i >= urls.length) return rej(new Error('Kütüphane indirilemedi: ' + urls[0]));
+          const s = document.createElement('script');
+          s.src = urls[i];
+          s.onload = () => res();
+          s.onerror = () => tryIdx(i + 1);
+          document.head.appendChild(s);
+        };
+        tryIdx(0);
+      });
+    }
+
+    class AudioLipSync {
+      constructor() { this.ctx = null; this.buf = null; this.src = null; this.ana = null; this.fd = null; this.playing = false; }
+      _ctx() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
+      async load(file) { this._ctx(); this.buf = await this.ctx.decodeAudioData(await file.arrayBuffer()); }
+      play(onEnd) {
+        if (!this.buf) return; this._ctx(); this.stop();
+        this.src = this.ctx.createBufferSource(); this.src.buffer = this.buf;
+        this.ana = this.ctx.createAnalyser(); this.ana.fftSize = 256; this.ana.smoothingTimeConstant = 0.4;
+        this.fd = new Uint8Array(this.ana.frequencyBinCount);
+        this.src.connect(this.ana); this.ana.connect(this.ctx.destination);
+        this.src.onended = () => { this.playing = false; if (onEnd) onEnd(); };
+        this.src.start(0); this.playing = true;
+      }
+      stop() { if (this.src) { try { this.src.stop(); } catch {} this.src.disconnect(); this.src = null; } this.playing = false; }
+      liveMouth() {
+        if (!this.playing || !this.ana) return { open: 0, wide: 0 };
+        this.ana.getByteFrequencyData(this.fd);
+        let l = 0, h = 0; for (let i = 1; i < 12; i++) l += this.fd[i]; for (let i = 12; i < 35; i++) h += this.fd[i];
+        const open = Math.min(1, (l / (11 * 255)) * 2.4);
+        return { open: open < 0.08 ? 0 : open, wide: Math.min(1, (h / (23 * 255)) * 2.8) };
+      }
+      mouthAt(t) {
+        if (!this.buf) return { open: 0, wide: 0 };
+        const sr = this.buf.sampleRate, d = this.buf.getChannelData(0), c = Math.floor(t * sr), w = Math.floor(sr * 0.03);
+        const s = Math.max(0, c - w), e = Math.min(d.length, c + w);
+        let sq = 0, zc = 0;
+        for (let i = s + 1; i < e; i++) { sq += d[i] * d[i]; if ((d[i] >= 0 && d[i - 1] < 0) || (d[i] < 0 && d[i - 1] >= 0)) zc++; }
+        const open = Math.min(1, Math.sqrt(sq / Math.max(1, e - s)) * 4.5);
+        return { open: open < 0.06 ? 0 : open, wide: Math.min(1, (zc / Math.max(1, e - s)) * 6) };
+      }
+    }
+    const audioSync = new AudioLipSync();
+
+    const distSeg = (px, py, ax, ay, bx, by) => {
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-4) return Math.hypot(px - ax, py - ay);
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    };
+    const mulM = (a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+    const boneM = (px, py, ang, dx = 0, dy = 0) => { const c = Math.cos(ang), s = Math.sin(ang); return [c, s, -s, c, px+dx-(px*c-py*s), py+dy-(px*s+py*c)]; };
+
+    async function resizeImg(file) {
+      const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+      const sc = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
+    }
+
+    function buildLayers(src, maskObj) {
+      const w = src.width, h = src.height, px = src.getContext('2d').getImageData(0, 0, w, h).data;
+      let tr = 0; for (let i = 3; i < px.length; i += 64) if (px[i] < 200) tr++;
+      const fg = document.createElement('canvas'); fg.width = w; fg.height = h; const fCtx = fg.getContext('2d');
+      const bg = document.createElement('canvas'); bg.width = w; bg.height = h; const bCtx = bg.getContext('2d');
+      if (tr > (px.length / 64) * 0.1 || !maskObj) {
+        fCtx.drawImage(src, 0, 0); bCtx.fillStyle = '#181822'; bCtx.fillRect(0, 0, w, h);
+        return { fg, bg, raw: src };
+      }
+      const mArr = maskObj.getAsFloat32Array(), mw = maskObj.width, mh = maskObj.height;
+      const fD = fCtx.createImageData(w, h), bD = bCtx.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        const my = Math.min(mh - 1, Math.floor((y / h) * mh));
+        for (let x = 0; x < w; x++) {
+          const m = mArr[my * mw + Math.min(mw - 1, Math.floor((x / w) * mw))], idx = (y * w + x) * 4;
+          fD.data[idx] = px[idx]; fD.data[idx+1] = px[idx+1]; fD.data[idx+2] = px[idx+2];
+          fD.data[idx+3] = Math.round(Math.max(0, Math.min(1, (m - 0.22) / 0.45)) * 255);
+          bD.data[idx] = px[idx]; bD.data[idx+1] = px[idx+1]; bD.data[idx+2] = px[idx+2];
+          bD.data[idx+3] = m < 0.35 ? 255 : 0;
+        }
+      }
+      fCtx.putImageData(fD, 0, 0);
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; tmp.getContext('2d').putImageData(bD, 0, 0);
+      const tiny = document.createElement('canvas'); tiny.width = 24; tiny.height = 36;
+      const tCtx = tiny.getContext('2d'); tCtx.fillStyle = '#22222c'; tCtx.fillRect(0, 0, 24, 36); tCtx.drawImage(tmp, 0, 0, 24, 36);
+      bCtx.drawImage(tiny, 0, 0, w, h); bCtx.drawImage(tmp, 0, 0);
+      return { fg, bg, raw: src };
+    }
+
+    function analyzeChar(c) {
+      const w = c.width, h = c.height, pt = p => ({ x: p.x * w, y: p.y * h });
+      const fr = faceLM.detect(c), pr = poseLM.detect(c);
+      const f = fr.faceLandmarks?.[0], p = pr.landmarks?.[0], mask = pr.segmentationMasks?.[0];
+      if (!f && !p) { if (mask) mask.close(); throw new Error('Yüz veya vücut bulunamadı!'); }
+
+      const nose = p ? pt(p[0]) : pt(f[1]);
+      const lS = p ? pt(p[11]) : { x: nose.x + w * 0.14, y: nose.y + h * 0.14 };
+      const rS = p ? pt(p[12]) : { x: nose.x - w * 0.14, y: nose.y + h * 0.14 };
+      const sMid = { x: (lS.x + rS.x) / 2, y: (lS.y + rS.y) / 2 };
+      const sw = Math.max(w * 0.12, Math.hypot(lS.x - rS.x, lS.y - rS.y));
+      const lE = p ? pt(p[13]) : { x: lS.x + sw * 0.45, y: lS.y + sw * 1.1 }, rE = p ? pt(p[14]) : { x: rS.x - sw * 0.45, y: rS.y + sw * 1.1 };
+      const lW = p ? pt(p[15]) : { x: lE.x + sw * 0.25, y: lE.y + sw }, rW = p ? pt(p[16]) : { x: rE.x - sw * 0.25, y: rE.y + sw };
+      const lH = p ? pt(p[23]) : { x: sMid.x + sw * 0.35, y: sMid.y + sw * 2.1 }, rH = p ? pt(p[24]) : { x: sMid.x - sw * 0.35, y: sMid.y + sw * 2.1 };
+      const hMid = { x: (lH.x + rH.x) / 2, y: (lH.y + rH.y) / 2 };
+      const lK = p ? pt(p[25]) : { x: lH.x, y: lH.y + sw * 1.5 }, rK = p ? pt(p[26]) : { x: rH.x, y: rH.y + sw * 1.5 };
+      const lA = p ? pt(p[27]) : { x: lK.x, y: Math.min(h * 0.95, lK.y + sw * 1.5) }, rA = p ? pt(p[28]) : { x: rK.x, y: Math.min(h * 0.95, rK.y + sw * 1.5) };
+
+      let face;
+      if (f) {
+        const fw = Math.hypot((f[454].x - f[234].x) * w, (f[454].y - f[234].y) * h);
+        face = { fw, le: { u: pt(f[159]), l: pt(f[145]) }, re: { u: pt(f[386]), l: pt(f[374]) }, lb: pt(f[105]), rb: pt(f[334]), ul: pt(f[13]), ll: pt(f[14]), ml: pt(f[61]), mr: pt(f[291]), ch: pt(f[152]) };
+      } else {
+        const fw = sw * 0.72;
+        face = { fw, le: { u: { x: nose.x-fw*.2, y: nose.y-fw*.14 }, l: { x: nose.x-fw*.2, y: nose.y-fw*.06 } }, re: { u: { x: nose.x+fw*.2, y: nose.y-fw*.14 }, l: { x: nose.x+fw*.2, y: nose.y-fw*.06 } }, lb: { x: nose.x-fw*.2, y: nose.y-fw*.24 }, rb: { x: nose.x+fw*.2, y: nose.y-fw*.24 }, ul: { x: nose.x, y: nose.y+fw*.17 }, ll: { x: nose.x, y: nose.y+fw*.23 }, ml: { x: nose.x-fw*.16, y: nose.y+fw*.2 }, mr: { x: nose.x+fw*.16, y: nose.y+fw*.2 }, ch: { x: nose.x, y: nose.y+fw*.4 } };
+      }
+      const layers = buildLayers(c, mask);
+      if (mask) mask.close();
+      return { width: w, height: h, sw, layers, face, pose: { nose, lS, rS, sMid, lE, rE, lW, rW, lH, rH, hMid, lK, rK, lA, rA } };
+    }
+
+    class FullBodyRig {
+      constructor() {
+        this.w = 540; this.h = 864;
+        this.app = new PIXI.Application();
+        this.box = new PIXI.Container();
+        this.bgSolid = new PIXI.Graphics();
+        this.mouthGfx = new PIXI.Graphics();
+        this.bgSprite = null; this.plane = null; this.base = null; this.weights = null; this.bones = []; this.data = null;
+        this.expression = $('expressionSelect').value; this.bgMode = $('bgSelect').value;
+        this.mode = 'auto'; this.action = 'none';
+        this.mp = { spine: 0, head: 0, lArm: 0, rArm: 0, elbow: 0, squat: 0 };
+        this.sOpen = 0; this.sWide = 0;
+        this.cp = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lTh: 0, lSh: 0, rTh: 0, rSh: 0 };
+      }
+      async init(mount) {
+        await this.app.init({ width: this.w, height: this.h, background: '#121218', preserveDrawingBuffer: true, antialias: true });
+        mount.appendChild(this.app.canvas);
+        this.app.stage.addChild(this.bgSolid, this.box);
+        this.applyBg();
+      }
+      setup(d) {
+        this.data = d; const p = d.pose, sw = d.sw;
+        this.bones = [
+          { par: -1, piv: p.hMid, a: p.lH, b: p.rH }, { par: 0, piv: p.hMid, a: p.hMid, b: p.sMid },
+          { par: 1, piv: p.sMid, a: p.sMid, b: { x: p.nose.x, y: p.nose.y - sw * 0.7 } },
+          { par: 1, piv: p.lS, a: p.lS, b: p.lE }, { par: 3, piv: p.lE, a: p.lE, b: p.lW },
+          { par: 1, piv: p.rS, a: p.rS, b: p.rE }, { par: 5, piv: p.rE, a: p.rE, b: p.rW },
+          { par: 0, piv: p.lH, a: p.lH, b: p.lK }, { par: 7, piv: p.lK, a: p.lK, b: p.lA },
+          { par: 0, piv: p.rH, a: p.rH, b: p.rK }, { par: 9, piv: p.rK, a: p.rK, b: p.rA }
+        ];
+        this.rebuild();
+      }
+      rebuild() {
+        if (!this.data) return;
+        this.box.removeChildren();
+        const cTex = PIXI.Texture.from(this.bgMode === 'raw' ? this.data.layers.raw : this.data.layers.fg);
+        this.bgSprite = new PIXI.Sprite(PIXI.Texture.from(this.data.layers.bg));
+        this.plane = new PIXI.MeshPlane({ texture: cTex, verticesX: 50, verticesY: 50 });
+        this.base = new Float32Array(this.plane.geometry.getAttribute('aPosition').buffer.data);
+        const vc = this.base.length / 2, bc = this.bones.length;
+        this.weights = new Float32Array(vc * bc);
+        for (let v = 0; v < vc; v++) {
+          let sum = 0, vx = this.base[v * 2], vy = this.base[v * 2 + 1];
+          for (let b = 0; b < bc; b++) {
+            const w = 1 / (Math.pow(distSeg(vx, vy, this.bones[b].a.x, this.bones[b].a.y, this.bones[b].b.x, this.bones[b].b.y), 3) + 120);
+            this.weights[v * bc + b] = w; sum += w;
+          }
+          for (let b = 0; b < bc; b++) this.weights[v * bc + b] /= sum;
+        }
+        const sc = Math.min(this.w / this.data.width, this.h / this.data.height);
+        this.box.scale.set(sc); this.box.x = (this.w - this.data.width * sc) / 2; this.box.y = (this.h - this.data.height * sc) / 2;
+        this.box.addChild(this.bgSprite, this.plane, this.mouthGfx);
+        this.applyBg();
+      }
+      applyBg() {
+        this.bgSolid.clear();
+        if (this.bgSprite) this.bgSprite.visible = (this.bgMode === 'original');
+        if (this.bgMode === 'studio') {
+          this.bgSolid.rect(0, 0, this.w, this.h).fill(0x1a1c26);
+          this.bgSolid.ellipse(this.w / 2, this.h * 0.88, this.w * 0.35, 36).fill({ color: 0x090a0f, alpha: 0.65 });
+        } else if (this.bgMode === 'green') this.bgSolid.rect(0, 0, this.w, this.h).fill(0x00b140);
+        else this.bgSolid.rect(0, 0, this.w, this.h).fill(0x111116);
+      }
+      _def(d, cx, cy, r, dx, dy, f = null) {
+        const r2 = r * r;
+        for (let i = 0; i < d.length; i += 2) {
+          const vx = this.base[i], vy = this.base[i + 1];
+          if ((f === 'b' && vy < cy) || (f === 'a' && vy > cy)) continue;
+          const d2 = (vx - cx) ** 2 + (vy - cy) ** 2;
+          if (d2 < r2) { const t = 1 - Math.sqrt(d2) / r, w = t * t * (3 - 2 * t); d[i] += dx * w; d[i + 1] += dy * w; }
+        }
+      }
+      update(t, tOpen, tWide) {
+        if (!this.plane || !this.data) return;
+        const fc = this.data.face, fw = fc.fw, sw = this.data.sw;
+        const buf = this.plane.geometry.getAttribute('aPosition').buffer, d = buf.data;
+        d.set(this.base);
+        this.sOpen += (tOpen - this.sOpen) * 0.45; this.sWide += (tWide - this.sWide) * 0.35;
+
+        const tg = { hipY: 0, hipX: 0, spine: 0, head: 0, lArm: 0, lFore: 0, rArm: 0, rFore: 0, lTh: 0, lSh: 0, rTh: 0, rSh: 0 };
+        const br = Math.sin(t * 2.2);
+        if (this.mode === 'auto') {
+          const tk = this.sOpen;
+          tg.hipY = Math.abs(br) * sw * 0.03 + tk * Math.sin(t * 6) * sw * 0.03;
+          tg.hipX = Math.sin(t * 1.1) * sw * 0.04;
+          tg.spine = Math.sin(t * 1.1) * 0.045 + tk * Math.sin(t * 3.5) * 0.05;
+          tg.head = Math.sin(t * 0.9) * 0.06 + tk * Math.cos(t * 5.2) * 0.06;
+          tg.lArm = -0.05 + br * 0.03 - tk * (0.22 + Math.sin(t * 3.8) * 0.14); tg.lFore = -0.15 - tk * (0.45 + Math.cos(t * 4.2) * 0.2);
+          tg.rArm = 0.05 - br * 0.03 + tk * (0.22 + Math.cos(t * 3.3) * 0.14);  tg.rFore = 0.15 + tk * (0.45 + Math.sin(t * 4.0) * 0.2);
+          if (this.expression === 'sad') { tg.spine += 0.06; tg.head += 0.12; tg.hipY += sw * 0.04; }
+        } else {
+          const m = this.mp; tg.spine = m.spine; tg.head = m.head; tg.lArm = m.lArm; tg.rArm = m.rArm; tg.lFore = -m.elbow; tg.rFore = m.elbow;
+          if (m.squat > 0) { tg.hipY += m.squat * sw * 0.35; tg.lTh = -m.squat * 0.42; tg.lSh = m.squat * 0.84; tg.rTh = m.squat * 0.42; tg.rSh = -m.squat * 0.84; }
+          if (this.action === 'wave') { tg.rArm = 1.95; tg.rFore = -0.35 + Math.sin(t * 8.5) * 0.45; tg.spine = -0.06; tg.head = -0.08 + Math.sin(t * 4) * 0.04; }
+          else if (this.action === 'dance') {
+            const bt = Math.sin(t * 6), bn = Math.abs(bt);
+            tg.hipY += bn * sw * 0.22; tg.hipX += bt * sw * 0.14; tg.spine += bt * 0.12; tg.head -= bt * 0.12;
+            tg.lArm = -0.6 + bt * 0.45; tg.lFore = -0.7 - bn * 0.4; tg.rArm = 0.6 + bt * 0.45; tg.rFore = 0.7 + bn * Math.min(mh - 1, Math.floor((y / h) * mh));
         for (let x = 0; x < w; x++) {
           const mx = Math.min(mw - 1, Math.floor((x / w) * mw));
           const m = maskArr[my * mw + mx]; // 0 = arka plan, 1 = karakter
