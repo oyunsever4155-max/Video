@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mobil Avatar Video Stüdyosu</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f0f13;
+      color: #f4f4f5;
+      margin: 0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    #stage-wrap {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      background: #18181b;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    .panel {
+      width: 100%;
+      max-width: 440px;
+      background: #1c1c22;
+      padding: 16px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    label { font-size: 13px; color: #a1a1aa; display: block; margin-bottom: 5px; }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #32323c;
+      background: #272730;
+      color: #fff;
+      font-size: 15px;
+    }
+    .btn-row { display: flex; gap: 10px; }
+    button { border: none; font-weight: 600; cursor: pointer; background: #4f46e5; }
+    button:disabled { background: #3f3f46; color: #71717a; cursor: not-allowed; }
+    #exportBtn { background: #059669; }
+    #exportBtn:disabled { background: #3f3f46; }
+    #status {
+      font-size: 13px;
+      color: #38bdf8;
+      text-align: center;
+      padding: 6px;
+      background: #141418;
+      border-radius: 8px;
+      min-height: 28px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="stage-wrap"></div>
+
+  <div class="panel">
+    <div id="status">Yapay zeka modelleri yükleniyor...</div>
+
+    <div>
+      <label>1. Portre / Karakter Görseli Seç</label>
+      <input type="file" id="imgInput" accept="image/*" />
+    </div>
+
+    <div>
+      <label>2. Ses Dosyası Seç (MP3 / WAV / M4A)</label>
+      <input type="file" id="audioInput" accept="audio/*" />
+    </div>
+
+    <div>
+      <label>3. Yüz İfadesi</label>
+      <select id="expressionSelect">
+        <option value="neutral">Nötr</option>
+        <option value="happy">Mutlu (Gülümseme)</option>
+        <option value="surprised">Şaşkın</option>
+        <option value="sad">Üzgün</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button id="playBtn" disabled>Önizle</button>
+      <button id="exportBtn" disabled>Video İndir</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { Application, Container, MeshPlane, Graphics, Texture } from 'https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.mjs';
+    import { FilesetResolver, FaceLandmarker, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
+    import { Muxer, ArrayBufferTarget } from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm';
+
+    const statusEl = document.getElementById('status');
+    const imgInput = document.getElementById('imgInput');
+    const audioInput = document.getElementById('audioInput');
+    const expressionSelect = document.getElementById('expressionSelect');
+    const playBtn = document.getElementById('playBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const stageWrap = document.getElementById('stage-wrap');
+
+    // ---------------- 1. VISION (MEDIAPIPE) ----------------
+    let faceLandmarker = null;
+    let poseLandmarker = null;
+
+    async function initVision() {
+      const vision = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+      faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+          delegate: 'GPU'
+        },
+        runningMode: 'IMAGE',
+        numFaces: 1
+      });
+      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+          delegate: 'GPU'
+        },
+        runningMode: 'IMAGE',
+        numPoses: 1
+      });
+    }
+
+    function analyzeImage(canvasEl) {
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+      const toPx = (pt) => ({ x: pt.x * w, y: pt.y * h });
+
+      const faceRes = faceLandmarker.detect(canvasEl);
+      if (!faceRes.faceLandmarks || faceRes.faceLandmarks.length === 0) {
+        throw new Error('Görselde yüz bulunamadı. Lütfen ön cephe bir portre seçin.');
+      }
+      const f = faceRes.faceLandmarks[0];
+      const poseRes = poseLandmarker.detect(canvasEl);
+      const p = poseRes.landmarks?.[0];
+
+      const faceWidth = Math.hypot((f[454].x - f[234].x) * w, (f[454].y - f[234].y) * h);
+      const neckPivot = p
+        ? { x: ((p[11].x + p[12].x) / 2) * w, y: ((p[11].y + p[12].y) / 2) * h }
+        : { x: f[152].x * w, y: Math.min(h, f[152].y * h + faceWidth * 0.45) };
+
+      return {
+        width: w, height: h, faceWidth, neckPivot,
+        leftEye: { upper: toPx(f[159]), lower: toPx(f[145]) },
+        rightEye: { upper: toPx(f[386]), lower: toPx(f[374]) },
+        leftBrow: toPx(f[105]),
+        rightBrow: toPx(f[334]),
+        upperLip: toPx(f[13]),
+        lowerLip: toPx(f[14]),
+        mouthLeft: toPx(f[61]),
+        mouthRight: toPx(f[291]),
+        chin: toPx(f[152])
+      };
+    }
+
+    // Mobil RAM dostu görsel boyutlandırıcı (max 1024px)
+    async function loadAndResizeImage(file) {
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      await img.decode();
+      const maxDim = 1024;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    }
+
+    // ---------------- 2. AUDIO LIP-SYNC ----------------
+    class AudioLipSync {
+      constructor() {
+        this.audioCtx = null;
+        this.audioBuffer = null;
+        this.source = null;
+        this.analyser = null;
+        this.freqData = null;
+        this.isPlaying = false;
+      }
+      _ensureCtx() {
+        if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      }
+      async loadFile(file) {
+        this._ensureCtx();
+        const buf = await file.arrayBuffer();
+        this.audioBuffer = await this.audioCtx.decodeAudioData(buf);
+      }
+      playLive(onEnded) {
+        if (!this.audioBuffer) return;
+        this._ensureCtx();
+        this.stop();
+        this.source = this.audioCtx.createBufferSource();
+        this.source.buffer = this.audioBuffer;
+        this.analyser = this.audioCtx.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyser.smoothingTimeConstant = 0.4;
+        this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+        this.source.connect(this.analyser);
+        this.analyser.connect(this.audioCtx.destination);
+        this.source.onended = () => { this.isPlaying = false; if (onEnded) onEnded(); };
+        this.source.start(0);
+        this.isPlaying = true;
+      }
+      stop() {
+        if (this.source) {
+          try { this.source.stop(); } catch {}
+          this.source.disconnect();
+          this.source = null;
+        }
+        this.isPlaying = false;
+      }
+      getLiveMouth() {
+        if (!this.isPlaying || !this.analyser) return { open: 0, wide: 0 };
+        this.analyser.getByteFrequencyData(this.freqData);
+        let low = 0, high = 0;
+        for (let i = 1; i < 12; i++) low += this.freqData[i];
+        for (let i = 12; i < 35; i++) high += this.freqData[i];
+        const open = Math.min(1, (low / (11 * 255)) * 2.4);
+        const wide = Math.min(1, (high / (23 * 255)) * 2.8);
+        return { open: open < 0.08 ? 0 : open, wide };
+      }
+      getMouthAtTime(t) {
+        if (!this.audioBuffer) return { open: 0, wide: 0 };
+        const sr = this.audioBuffer.sampleRate;
+        const data = this.audioBuffer.getChannelData(0);
+        const center = Math.floor(t * sr);
+        const win = Math.floor(sr * 0.03);
+        const start = Math.max(0, center - win);
+        const end = Math.min(data.length, center + win);
+        let sumSq = 0, zc = 0;
+        for (let i = start + 1; i < end; i++) {
+          sumSq += data[i] * data[i];
+          if ((data[i] >= 0 && data[i - 1] < 0) || (data[i] < 0 && data[i - 1] >= 0)) zc++;
+        }
+        const rms = Math.sqrt(sumSq / Math.max(1, end - start));
+        const zcr = zc / Math.max(1, end - start);
+        const open = Math.min(1, rms * 4.5);
+        return { open: open < 0.06 ? 0 : open, wide: Math.min(1, zcr * 6.0) };
+      }
+    }
+
+    // ---------------- 3. PIXIJS 2D RIG ENGINE ----------------
+    class AvatarRig {
+      constructor(size = 720) {
+        this.width = size;
+        this.height = size;
+        this.app = new Application();
+        this.container = new Container();
+        this.plane = null;
+        this.basePos = null;
+        this.mouthGfx = null;
+        this.lm = null;
+        this.expression = 'neutral';
+        this.smoothOpen = 0;
+        this.smoothWide = 0;
+      }
+      async init(mount) {
+        await this.app.init({
+          width: this.width, height: this.height,
+          background: '#18181b', preserveDrawingBuffer: true, antialias: true
+        });
+        mount.appendChild(this.app.canvas);
+        this.app.stage.addChild(this.container);
+      }
+      setup(canvasEl, landmarks) {
+        this.container.removeChildren();
+        this.lm = landmarks;
+        const tex = Texture.from(canvasEl);
+        this.plane = new MeshPlane({ texture: tex, verticesX: 44, verticesY: 44 });
+        this.basePos = new Float32Array(this.plane.geometry.getAttribute('aPosition').buffer.data);
+        this.mouthGfx = new Graphics();
+
+        const scale = Math.min(this.width / landmarks.width, this.height / landmarks.height);
+        this.container.scale.set(scale);
+        this.container.x = (this.width - landmarks.width * scale) / 2;
+        this.container.y = (this.height - landmarks.height * scale) / 2;
+        this.container.addChild(this.plane, this.mouthGfx);
+      }
+      _deform(data, cx, cy, r, dx, dy, filter = null) {
+        const r2 = r * r;
+        for (let i = 0; i < data.length; i += 2) {
+          const vx = this.basePos[i], vy = this.basePos[i + 1];
+          if (filter === 'below' && vy < cy) continue;
+          if (filter === 'above' && vy > cy) continue;
+          const d2 = (vx - cx) ** 2 + (vy - cy) ** 2;
+          if (d2 < r2) {
+            const t = 1 - Math.sqrt(d2) / r;
+            const w = t * t * (3 - 2 * t);
+            data[i] += dx * w;
+            data[i + 1] += dy * w;
+          }
+        }
+      }
+      updateFrame(timeSec, targetOpen, targetWide) {
+        if (!this.plane || !this.lm) return;
+        const lm = this.lm, fw = lm.faceWidth;
+        const buf = this.plane.geometry.getAttribute('aPosition').buffer;
+        const data = buf.data;
+        data.set(this.basePos);
+
+        this.smoothOpen += (targetOpen - this.smoothOpen) * 0.45;
+        this.smoothWide += (targetWide - this.smoothWide) * 0.35;
+
+        // Vücut nefesi + kafa salınımı
+        const breath = Math.sin(timeSec * 2.2);
+        const tilt = Math.sin(timeSec * 1.1) * 0.025 + (this.smoothOpen * Math.sin(timeSec * 5) * 0.012);
+        const px = lm.neckPivot.x, py = lm.neckPivot.y;
+
+        for (let i = 0; i < data.length; i += 2) {
+          const vx = data[i], vy = data[i + 1];
+          if (vy < py) {
+            const f = Math.min(1, (py - vy) / (fw * 0.8));
+            const a = tilt * f, c = Math.cos(a), s = Math.sin(a);
+            const rx = vx - px, ry = vy - py;
+            data[i] = px + rx * c - ry * s;
+            data[i + 1] = py + rx * s + ry * c + breath * 2.5 * f;
+          } else {
+            const bf = Math.min(1, (vy - py) / (fw * 1.2));
+            data[i] += (vx - px) * (breath * 0.012 * bf);
+            data[i + 1] += breath * 3.0 * bf;
+          }
+        }
+
+        // Göz kırpma
+        const bc = timeSec % 3.8;
+        if (bc > 3.55) {
+          const b = Math.sin(((bc - 3.55) / 0.25) * Math.PI);
+          this._deform(data, lm.leftEye.upper.x, lm.leftEye.upper.y, fw * 0.16, 0, Math.abs(lm.leftEye.lower.y - lm.leftEye.upper.y) * 1.1 * b, 'above');
+          this._deform(data, lm.rightEye.upper.x, lm.rightEye.upper.y, fw * 0.16, 0, Math.abs(lm.rightEye.lower.y - lm.rightEye.upper.y) * 1.1 * b, 'above');
+        }
+
+        // Yüz ifadeleri
+        let cornerLift = 0, browLift = 0;
+        if (this.expression === 'happy') { cornerLift = -fw * 0.045; browLift = -fw * 0.02; }
+        else if (this.expression === 'surprised') { browLift = -fw * 0.065; cornerLift = fw * 0.015; }
+        else if (this.expression === 'sad') { browLift = fw * 0.025; cornerLift = fw * 0.04; }
+
+        if (browLift !== 0) {
+          this._deform(data, lm.leftBrow.x, lm.leftBrow.y, fw * 0.2, 0, browLift);
+          this._deform(data, lm.rightBrow.x, lm.rightBrow.y, fw * 0.2, 0, browLift);
+        }
+
+        // Dudak senkronu
+        const jawDrop = this.smoothOpen * (fw * 0.16) + (this.expression === 'surprised' ? fw * 0.05 : 0);
+        const wShift = (this.smoothWide - 0.3) * (fw * 0.04);
+        const mx = (lm.upperLip.x + lm.lowerLip.x) / 2;
+        const my = (lm.upperLip.y + lm.lowerLip.y) / 2;
+
+        if (jawDrop > 0.5) {
+          this._deform(data, lm.lowerLip.x, my, fw * 0.28, 0, jawDrop, 'below');
+          this._deform(data, lm.chin.x, lm.chin.y, fw * 0.32, 0, jawDrop * 0.65, 'below');
+        }
+        this._deform(data, lm.mouthLeft.x, lm.mouthLeft.y, fw * 0.14, -wShift, cornerLift);
+        this._deform(data, lm.mouthRight.x, lm.mouthRight.y, fw * 0.14, wShift, cornerLift);
+        buf.update();
+
+        // Ağız içi boşluğu + diş
+        this.mouthGfx.clear();
+        if (jawDrop >= 2.5) {
+          const mw = Math.hypot(lm.mouthRight.x - lm.mouthLeft.x, lm.mouthRight.y - lm.mouthLeft.y) * 0.65 + wShift;
+          const mh = Math.max(2, jawDrop * 0.65);
+          const f = Math.min(1, (py - my) / (fw * 0.8));
+          const a = tilt * f, rx = mx - px, ry = my - py;
+          const fx = px + rx * Math.cos(a) - ry * Math.sin(a);
+          const fy = py + rx * Math.sin(a) + ry * Math.cos(a) + breath * 2.5 * f + mh * 0.35;
+
+          this.mouthGfx.ellipse(fx, fy, mw * 0.45, mh * 0.5).fill({ color: 0x1e0709, alpha: 0.92 });
+          if (mh > 6) {
+            this.mouthGfx.roundRect(fx - mw * 0.32, fy - mh * 0.42, mw * 0.64, mh * 0.28, 3).fill({ color: 0xf4f1ea, alpha: 0.85 });
+          }
+        }
+      }
+    }
+
+    // ---------------- 4. AKILLI VİDEO EXPORT ----------------
+    async function exportVideo(rig, audioSync) {
+      const fps = 30;
+      const buf = audioSync.audioBuffer;
+      const sr = buf.sampleRate;
+      const ch = Math.min(2, buf.numberOfChannels);
+
+      // WebCodecs H.264 + AAC kontrolü
+      let canUseWebCodecs = typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
+      if (canUseWebCodecs) {
+        try {
+          const vSup = await VideoEncoder.isConfigSupported({ codec: 'avc1.42001f', width: rig.width, height: rig.height, bitrate: 3_000_000, framerate: fps });
+          const aSup = await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128_000 });
+          canUseWebCodecs = vSup.supported && aSup.supported;
+        } catch { canUseWebCodecs = false; }
+      }
+
+      if (canUseWebCodecs) {
+        const totalFrames = Math.ceil(buf.duration * fps);
+        const target = new ArrayBufferTarget();
+        const muxer = new Muxer({
+          target,
+          video: { codec: 'avc', width: rig.width, height: rig.height },
+          audio: { codec: 'aac', sampleRate: sr, numberOfChannels: ch },
+          fastStart: 'in-memory'
+        });
+        const vEnc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: console.error });
+        vEnc.configure({ codec: 'avc1.42001f', width: rig.width, height: rig.height, bitrate: 3_000_000, framerate: fps });
+        const aEnc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: console.error });
+        aEnc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128_000 });
+
+        for (let i = 0; i < buf.length; i += 1024) {
+          const len = Math.min(1024, buf.length - i);
+          const planar = new Float32Array(len * ch);
+          for (let c = 0; c < ch; c++) planar.set(buf.getChannelData(c).subarray(i, i + len), c * len);
+          const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: len, numberOfChannels: ch, timestamp: Math.round((i / sr) * 1e6), data: planar });
+          aEnc.encode(ad); ad.close();
+        }
+
+        rig.app.ticker.stop();
+        for (let f = 0; f < totalFrames; f++) {
+          const t = f / fps;
+          const { open, wide } = audioSync.getMouthAtTime(t);
+          rig.updateFrame(t, open, wide);
+          rig.app.render();
+          const vf = new VideoFrame(rig.app.canvas, { timestamp: Math.round(t * 1e6), duration: Math.round((1 / fps) * 1e6) });
+          vEnc.encode(vf, { keyFrame: f % (fps * 2) === 0 });
+          vf.close();
+          if (vEnc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 10));
+          if (f % 5 === 0) statusEl.textContent = `MP4 Hazırlanıyor: %${Math.round((f / totalFrames) * 100)}`;
+        }
+        await vEnc.flush(); await aEnc.flush(); muxer.finalize();
+        rig.app.ticker.start();
+        return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4' };
+      }
+
+      // Yedek Motor (Eski iPhone Safari / Firefox Mobil için MediaRecorder)
+      audioSync._ensureCtx();
+      const ctx = audioSync.audioCtx;
+      const cStream = rig.app.canvas.captureStream(fps);
+      const dest = ctx.createMediaStreamDestination();
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.4;
+      const fData = new Uint8Array(analyser.frequencyBinCount);
+      src.connect(analyser); analyser.connect(dest);
+
+      const combined = new MediaStream([...cStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const mime = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+      const rec = new MediaRecorder(combined, mime ? { mimeType: mime } : {});
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+      return new Promise((resolve) => {
+        let active = true;
+        const start = ctx.currentTime;
+        rec.onstop = () => { active = false; resolve({ blob: new Blob(chunks, { type: mime || 'video/webm' }), ext: mime.includes('mp4') ? 'mp4' : 'webm' }); };
+        src.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
+        rig.app.ticker.stop();
+        rec.start(200);
+        src.start(0);
+        function loop() {
+          if (!active) { rig.app.ticker.start(); return; }
+          const el = ctx.currentTime - start;
+          statusEl.textContent = `Video Kaydediliyor (Gerçek Zamanlı): %${Math.min(99, Math.round((el / buf.duration) * 100))}`;
+          analyser.getByteFrequencyData(fData);
+          let low = 0, high = 0;
+          for (let i = 1; i < 12; i++) low += fData[i];
+          for (let i = 12; i < 35; i++) high += fData[i];
+          rig.updateFrame(el, Math.min(1, (low / (11 * 255)) * 2.4), Math.min(1, (high / (23 * 255)) * 2.8));
+          rig.app.render();
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      });
+    }
+
+    // ---------------- 5. BAŞLATMA & OLAYLAR ----------------
+    const rig = new AvatarRig(720);
+    const audioSync = new AudioLipSync();
+    let imgReady = false, audReady = false;
+
+    async function start() {
+      try {
+        await rig.init(stageWrap);
+        await initVision();
+        statusEl.textContent = 'Hazır! Yukarıdan görsel ve ses seçin.';
+        let elapsed = 0;
+        rig.app.ticker.add((ticker) => {
+          elapsed += ticker.deltaMS / 1000;
+          const { open, wide } = audioSync.getLiveMouth();
+          rig.updateFrame(elapsed, open, wide);
+        });
+      } catch (e) {
+        statusEl.textContent = 'Başlatma hatası: ' + e.message;
+      }
+    }
+
+    function updateBtns() {
+      playBtn.disabled = !(imgReady && audReady);
+      exportBtn.disabled = !(imgReady && audReady);
+    }
+
+    imgInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      statusEl.textContent = 'Yüz ve vücut analiz ediliyor...';
+      try {
+        const resizedCanvas = await loadAndResizeImage(file);
+        const lm = analyzeImage(resizedCanvas);
+        rig.setup(resizedCanvas, lm);
+        imgReady = true;
+        statusEl.textContent = 'Karakter riglendi! Şimdi ses seçebilirsiniz.';
+        updateBtns();
+      } catch (err) {
+        statusEl.textContent = 'Hata: ' + err.message;
+      }
+    });
+
+    audioInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      statusEl.textContent = 'Ses dosyası çözülüyor...';
+      try {
+        await audioSync.loadFile(file);
+        audReady = true;
+        statusEl.textContent = 'Hazır! Önizleyebilir veya Video İndirebilirsiniz.';
+        updateBtns();
+      } catch (err) {
+        statusEl.textContent = 'Ses hatası: ' + err.message;
+      }
+    });
+
+    expressionSelect.addEventListener('change', (e) => { rig.expression = e.target.value; });
+
+    playBtn.addEventListener('click', () => {
+      if (audioSync.isPlaying) {
+        audioSync.stop();
+        playBtn.textContent = 'Önizle';
+      } else {
+        playBtn.textContent = 'Durdur';
+        audioSync.playLive(() => { playBtn.textContent = 'Önizle'; });
+      }
+    });
+
+    exportBtn.addEventListener('click', async () => {
+      audioSync.stop();
+      playBtn.disabled = true;
+      exportBtn.disabled = true;
+      try {
+        const { blob, ext } = await exportVideo(rig, audioSync);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `avatar-video.${ext}`;
+        a.click();
+        statusEl.textContent = `Tamamlandı! Video (.${ext}) indirildi.`;
+      } catch (err) {
+        statusEl.textContent = 'Kayıt hatası: ' + err.message;
+      } finally {
+        playBtn.disabled = false;
+        exportBtn.disabled = false;
+      }
+    });
+
+    start();
+  </script>
+</body>
+</html>
